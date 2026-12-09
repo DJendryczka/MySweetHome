@@ -369,6 +369,7 @@ export function garageGates(it) {
   const gap = (it.w - n * gw) / (n + 1);
   return Array.from({ length: n }, (_, i) => ({ x: -it.w / 2 + gap * (i + 1) + gw * (i + 0.5), gw }));
 }
+export const FENCE_STYLES = { pickets: 0, boards: 0, panel: 0, mesh: 0 };
 export const STAIR_STYLES = { solid: 0, open: 0 };
 export const RAILINGS = { none: 0, left: 0, right: 0, both: 0 };
 export const ROOF_TYPES = { gable: 'Dwuspadowy', mono: 'Jednospadowy', flat: 'Płaski' };
@@ -431,6 +432,7 @@ named(ZONE_TYPES, 'zone.');
 named(WALL_KINDS, 'wall.');
 named(OPENING_TYPES, 'open.');
 for (const k of Object.keys(POOL_SHAPES)) Object.defineProperty(POOL_SHAPES, k, { get: () => t('shape.' + k), enumerable: true, configurable: true });
+for (const k of Object.keys(FENCE_STYLES)) Object.defineProperty(FENCE_STYLES, k, { get: () => t('fs.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(STAIR_STYLES)) Object.defineProperty(STAIR_STYLES, k, { get: () => t('stair.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(RAILINGS)) Object.defineProperty(RAILINGS, k, { get: () => t('rail.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(ROOF_TYPES)) Object.defineProperty(ROOF_TYPES, k, { get: () => t('roof.' + k), enumerable: true, configurable: true });

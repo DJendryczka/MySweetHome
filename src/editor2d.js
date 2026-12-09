@@ -11,10 +11,18 @@ function poolPath(c, w, d, shape, r) {
 }
 import {
   len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect, zoneOrder, gapSide, encloses, itemBounds,
-  makeWall, makeOpening, makeItem, makeZone,
+  makeWall, makeOpening, makeItem, makeZone, wallHeight,
 } from './model.js';
 
 const ACC = '#f07c1e';
+// tools that put an opening into a wall or a fence
+const OPEN_TOOLS = {
+  door: { type: 'door', on: 'wall', w: 0.9 },
+  window: { type: 'window', on: 'wall', w: 1.2 },
+  slide: { type: 'slide', on: 'wall', w: 2.4 },
+  gate: { type: 'door', on: 'fence', w: 1.0 },
+  bigGate: { type: 'slide', on: 'fence', w: 4.0 },
+};
 const HIT_PX = 8;
 
 export class Editor2D {
@@ -147,8 +155,8 @@ export class Editor2D {
   }
   status() {
     const m = this.mouse, t = this.tool;
-    const key = t === 'fence' || t === 'hedge' ? 'wall' : ['door', 'window', 'slide'].includes(t) ? 'opening' : t;
-    let s = ['select', 'wall', 'zone', 'opening', 'item', 'ulmove'].includes(key) ? tr('h.' + key)
+    const key = t === 'fence' || t === 'hedge' ? 'wall' : OPEN_TOOLS[t] ? (OPEN_TOOLS[t].on === 'fence' ? 'gate' : 'opening') : t;
+    let s = ['select', 'wall', 'zone', 'opening', 'gate', 'item', 'ulmove'].includes(key) ? tr('h.' + key)
       : key === 'calib' ? tr(this.draft ? 'h.calib2' : 'h.calib1') : '';
     if (this.typed) s = tr('h.typed', { v: this.typed });
     this.onStatus(s, `x ${num(m.x)}  y ${num(m.y)} m`);
@@ -307,10 +315,11 @@ export class Editor2D {
       this.draw();
       return;
     }
-    if (t === 'door' || t === 'window' || t === 'slide') {
+    if (OPEN_TOOLS[t]) {
       const g = this.openingGhost(p);
       if (!g) return;
-      const o = makeOpening(g.w.id, t, g.offset, { w: g.width });
+      const extra = g.fence ? { h: wallHeight(s.p, g.w), sill: 0 } : {};
+      const o = makeOpening(g.w.id, g.type, g.offset, { w: g.width, ...extra });
       s.p.openings.push(o);
       s.sel = { kind: 'opening', id: o.id };
       s.commit('2d'); s.emit('select');
@@ -342,20 +351,21 @@ export class Editor2D {
   }
 
   openingGhost(p) {
-    const s = this.store.p, type = this.tool;
+    const s = this.store.p, ot = OPEN_TOOLS[this.tool];
+    if (!ot) return null;
     let best = null;
     for (const w of s.walls) {
-      if (w.kind && w.kind !== 'wall') continue;
+      if ((w.kind || 'wall') !== ot.on) continue;
       const pr = projectOnWall(w, p);
       if (pr.dist < w.t / 2 + 0.35 && (!best || pr.dist < best.dist)) best = { w, ...pr };
     }
     if (!best) return null;
     const L = len(best.w);
-    const width = Math.min({ door: 0.9, window: 1.2, slide: 2.4 }[type], L - 0.1);
+    const width = Math.min(ot.w, L - 0.1);
     if (width < 0.3) return null;
     let off = this.snapOn ? Math.round(best.t / this.grid) * this.grid : best.t;
     off = Math.max(width / 2, Math.min(L - width / 2, off));
-    return { w: best.w, offset: +off.toFixed(3), width };
+    return { w: best.w, offset: +off.toFixed(3), width, type: ot.type, fence: ot.on === 'fence' };
   }
 
   pinchState() {
@@ -627,11 +637,11 @@ export class Editor2D {
       }
       this.cross(q);
     }
-    if (['door', 'window', 'slide'].includes(this.tool)) {
+    if (OPEN_TOOLS[this.tool]) {
       const g = this.openingGhost(m);
       if (g) {
         c.globalAlpha = 0.7;
-        this.drawOpening({ wallId: g.w.id, type: this.tool, offset: g.offset, w: g.width, swing: 0, hinge: 0 }, true);
+        this.drawOpening({ wallId: g.w.id, type: g.type, offset: g.offset, w: g.width, swing: 0, hinge: 0 }, true);
         c.globalAlpha = 1;
       }
     }
@@ -751,7 +761,7 @@ export class Editor2D {
     if (len(w) < 0.005) return;
     const pts = this.wallPoly(w, kind === 'wall' ? w.t / 2 : 0);
     c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(this.sx(x), this.sy(y)) : c.moveTo(this.sx(x), this.sy(y)))); c.closePath();
-    c.fillStyle = selected ? ACC : WALL_KINDS[kind].color2d;
+    c.fillStyle = selected ? ACC : kind === 'fence' && w.color ? w.color : WALL_KINDS[kind].color2d;
     if (kind === 'fence') {
       c.fill();
       const L = len(w), u = dir(w), n = Math.max(1, Math.ceil(L / 2));

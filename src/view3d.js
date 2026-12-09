@@ -7,6 +7,79 @@ import { num } from './i18n.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS, CATALOG_BY } from './catalog.js';
 import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop } from './model.js';
 
+// ---------- fences: pickets / solid boards / welded panels / chain-link, with gates ----------
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+const UNIT = new THREE.BoxGeometry(1, 1, 1);
+export const FENCE_COLORS = { pickets: '#9c7a55', boards: '#8a6a4a', panel: '#3d4a3f', mesh: '#3d4a3f' };
+
+function buildFence(g, w, L, H, ops) {
+  const style = w.fstyle || 'pickets', metal = style === 'panel' || style === 'mesh';
+  const col = w.color || FENCE_COLORS[style];
+  const batches = new Map(); // material -> boxes [x0,x1,y0,y1,t]
+  const box = (material, x0, x1, y0, y1, t) => {
+    if (x1 - x0 < 0.002 || y1 - y0 < 0.002) return;
+    if (!batches.has(material)) batches.set(material, []);
+    batches.get(material).push([x0, x1, y0, y1, t]);
+  };
+  const M = mat(col), P = mat(metal ? '#2f3a31' : '#6f5238'), F = mat(metal ? '#2f3a31' : '#5f4630');
+  const NET = mat(col, { transparent: true, opacity: 0.35, depthWrite: false });
+  const fill = (a, b, h0, h1) => {
+    if (style === 'boards') { box(M, a, b, h0 + 0.05, h1, 0.03); return; }
+    if (style === 'pickets') {
+      box(F, a, b, h0 + 0.2, h0 + 0.27, 0.03); box(F, a, b, h1 - 0.3, h1 - 0.23, 0.03);
+      const n = Math.max(1, Math.round((b - a) / 0.13));
+      for (let i = 0; i < n; i++) { const x = a + ((i + 0.5) * (b - a)) / n; box(M, x - 0.04, x + 0.04, h0 + 0.06, h1, 0.022); }
+      return;
+    }
+    if (style === 'panel') {
+      box(M, a, b, h0 + 0.06, h0 + 0.1, 0.03); box(M, a, b, h1 - 0.04, h1, 0.03);
+      for (const f of [0.33, 0.66]) box(M, a, b, h0 + (h1 - h0) * f - 0.005, h0 + (h1 - h0) * f + 0.005, 0.01);
+      const n = Math.max(1, Math.round((b - a) / 0.2));
+      for (let i = 0; i <= n; i++) { const x = a + (i * (b - a)) / n; box(M, x - 0.005, x + 0.005, h0 + 0.06, h1, 0.01); }
+      return;
+    }
+    // chain-link: see-through mesh + top wire
+    box(NET, a, b, h0 + 0.03, h1, 0.005);
+    box(M, a, b, h1 - 0.02, h1, 0.02);
+  };
+  // spans between gates, posts every ≤ 2.5 m
+  let cur = 0;
+  const spans = [];
+  for (const o of ops) { if (o.a > cur) spans.push([cur, o.a]); cur = o.b; }
+  if (cur < L) spans.push([cur, L]);
+  const post = (x, big) => { const s = big ? 0.06 : metal ? 0.03 : 0.045; box(P, x - s, x + s, 0, H + 0.05, s * 2); };
+  for (const [a, b] of spans) {
+    fill(a, b, 0, H);
+    const n = Math.max(1, Math.ceil((b - a) / 2.5));
+    for (let i = 0; i <= n; i++) post(a + ((b - a) * i) / n, false);
+  }
+  // gates: closed leaf in a frame, sturdy posts on both sides
+  for (const o of ops) {
+    const gh = Math.min(H, o.h || H);
+    post(o.a, true); post(o.b, true);
+    if (o.type === 'door') {
+      fill(o.a + 0.08, o.b - 0.08, 0.04, gh);
+      box(F, o.a + 0.07, o.b - 0.07, 0.04, 0.09, 0.04); box(F, o.a + 0.07, o.b - 0.07, gh - 0.05, gh, 0.04);
+    } else {
+      const mid = (o.a + o.b) / 2; // two leaves
+      for (const [a, b] of [[o.a + 0.08, mid - 0.01], [mid + 0.01, o.b - 0.08]]) {
+        fill(a, b, 0.04, gh);
+        box(F, a, b, 0.04, 0.09, 0.04); box(F, a, b, gh - 0.05, gh, 0.04);
+        box(F, a, a + 0.05, 0.04, gh, 0.04); box(F, b - 0.05, b, 0.04, gh, 0.04);
+      }
+    }
+  }
+  for (const [material, list] of batches) {
+    const im = new THREE.InstancedMesh(UNIT, material, list.length);
+    list.forEach(([x0, x1, y0, y1, t], i) => {
+      _p.set((x0 + x1) / 2, (y0 + y1) / 2, 0); _s.set(x1 - x0, y1 - y0, t);
+      im.setMatrixAt(i, _m.compose(_p, _q, _s));
+    });
+    im.castShadow = !material.transparent; im.receiveShadow = true;
+    g.add(im);
+  }
+}
+
 export class View3D {
   constructor(host, store) {
     this.host = host;
@@ -197,7 +270,10 @@ export class View3D {
   }
 
   dispose(obj) {
-    obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    obj.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+      else if (o.geometry && o.geometry !== UNIT) o.geometry.dispose();
+    });
   }
 
   rebuild() {
@@ -271,10 +347,10 @@ export class View3D {
         g.add(b);
       };
       if (w.kind === 'fence') {
-        // posts + boards
-        const n = Math.max(1, Math.ceil(L / 2));
-        for (let i = 0; i <= n; i++) seg((L / n) * i - 0.05, (L / n) * i + 0.05, 0, H + 0.05, mat('#7a5c3e'), 0.1);
-        seg(0, L, 0.1, H, wallMat);
+        const ops = p.openings.filter((o) => o.wallId === w.id)
+          .map((o) => ({ ...o, a: Math.max(0, o.offset - o.w / 2), b: Math.min(L, o.offset + o.w / 2) }))
+          .sort((a, b) => a.a - b.a);
+        buildFence(g, w, L, H, ops);
       } else {
         const ext = w.kind === 'hedge' ? 0 : w.t / 2;
         const ops = p.openings.filter((o) => o.wallId === w.id)

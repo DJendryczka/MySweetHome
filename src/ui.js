@@ -1,6 +1,7 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES } from './catalog.js';
 import { t, num } from './i18n.js';
+import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -16,7 +17,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
 // ---------- library ----------
-const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['hedge', '']];
+const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['gate', ''], ['bigGate', ''], ['hedge', '']];
 
 export function buildLibrary(host, editor) {
   host.innerHTML = '';
@@ -157,6 +158,8 @@ export class Props {
       const kindOpts = Object.fromEntries(Object.entries(WALL_KINDS).map(([k, v]) => [k, v.name]));
       put(el('h2', {}, WALL_KINDS[o.kind || 'wall'].name),
         this.select(t('p.kind'), o.kind || 'wall', kindOpts, (v) => { o.kind = v; o.t = WALL_KINDS[v].t; o.h = null; }),
+        o.kind === 'fence' ? this.select(t('p.fenceStyle'), o.fstyle || 'pickets', FENCE_STYLES, (v) => { o.fstyle = v; o.color = null; }) : null,
+        o.kind === 'fence' ? this.color(t('p.color'), o.color || FENCE_COLORS[o.fstyle || 'pickets'], (v) => (o.color = v), () => (o.color = null)) : null,
         el('div', { class: 'grid2' },
           this.num(t('p.length'), L, (v) => this.setWallLength(o, v), { min: 0.05 }),
           this.num(t('p.thick'), o.t * 100, (v) => (o.t = Math.max(1, v) / 100), { step: 1, unit: 'cm', digits: 1 }),
@@ -168,15 +171,20 @@ export class Props {
 
     if (sel.kind === 'opening') {
       const w = s.p.walls.find((w) => w.id === o.wallId), L = len(w);
-      const typeOpts = Object.fromEntries(Object.entries(OPENING_TYPES).map(([k, v]) => [k, v.name]));
-      put(el('h2', {}, OPENING_TYPES[o.type].name),
-        this.select(t('p.type'), o.type, typeOpts, (v) => { const d = OPENING_TYPES[v]; Object.assign(o, { type: v, h: d.h, sill: d.sill }); }),
+      const onFence = w.kind === 'fence';
+      const typeOpts = onFence ? { door: t('open.gate'), slide: t('open.bigGate') }
+        : Object.fromEntries(Object.entries(OPENING_TYPES).map(([k, v]) => [k, v.name]));
+      put(el('h2', {}, typeOpts[o.type] || OPENING_TYPES[o.type].name),
+        this.select(t('p.type'), o.type, typeOpts, (v) => {
+          const d = OPENING_TYPES[v];
+          Object.assign(o, onFence ? { type: v } : { type: v, h: d.h, sill: d.sill });
+        }),
         el('div', { class: 'grid2' },
           this.num(t('p.width'), o.w, (v) => { o.w = Math.max(0.2, Math.min(L, v)); o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, o.offset)); }, { min: 0.2 }),
           this.num(t('p.height'), o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
           o.type === 'window' ? this.num(t('p.sill'), o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
           this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
-        o.type === 'door' ? this.actions(
+        o.type === 'door' && !onFence ? this.actions(
           this.btn(t('p.swing'), () => { o.swing ^= 1; this.done(); }),
           this.btn(t('p.hinge'), () => { o.hinge ^= 1; this.done(); })) : null,
         this.actions(dup, del));

@@ -7,7 +7,7 @@ Edytor domu i działki w przeglądarce. Rysujesz w 2D, a obok od razu widzisz mo
 - **Ściany**: rysowanie klikaniem, dokładna długość z klawiatury (wpisz liczbę + Enter), przyciąganie do siatki i narożników. Ściany można przesuwać, wydłużać i obracać, a połączone ściany przesuwają się razem.
 - **Okna, drzwi, drzwi tarasowe**: wstawianie kliknięciem na ścianę, przesuwanie wzdłuż ściany, zmiana szerokości i wysokości, kierunek otwierania drzwi.
 - **Meble i wyposażenie**: kuchnia, salon, sypialnia, łazienka, schody. Każdy obiekt można przesuwać, obracać, zmieniać mu wymiary, kolor i wysokość montażu.
-- **Ogród i podwórko**: granica działki, trawnik, kostka, żwir, taras, basen (4 kształty, głębokość, obrzeże), ogrodzenie, żywopłot, drzewa, krzewy, samochód, garaż (dach płaski / dwuspadowy / jednospadowy, brama), domek narzędziowy, szklarnia.
+- **Ogród i podwórko**: granica działki, trawnik, kostka, żwir, taras (też dwupoziomowy), basen (4 kształty, głębokość, obrzeże), płot (sztachetowy, deskowy, panelowy, siatka) z furtką i bramą wjazdową, ogrodzenie, żywopłot, drzewa, krzewy, samochód, garaż (dach płaski / dwuspadowy / jednospadowy, brama), domek narzędziowy, szklarnia.
 - **Widok 3D**: obracanie, widok z góry, niskie ściany (podgląd wnętrza), spacer w pierwszej osobie (WASD), zdjęcie PNG.
 - **Zapis**: projekt zapisuje się automatycznie w przeglądarce, a do pliku `.json` przyciskiem Zapisz. Otwórz wczytuje taki plik.
 - Cofnij i ponów (Ctrl+Z / Ctrl+Y).
