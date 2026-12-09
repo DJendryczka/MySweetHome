@@ -187,6 +187,15 @@ export class Store {
     this.persist();
     this.emit('change', 'load'); this.emit('select'); this.emit('history');
   }
+  // replace the project with a version that came from someone else (cloud); history restarts
+  replace(project) {
+    this.p = normalize(project);
+    this.last = JSON.stringify(this.p);
+    this.undoStack = []; this.redoStack = [];
+    this.validateSel();
+    this.persist();
+    this.emit('change', 'remote'); this.emit('select'); this.emit('history');
+  }
   persist() { try { localStorage.setItem(LS_KEY, this.last); } catch { /* storage unavailable */ } }
   static restore() {
     try { const s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; } catch { return null; }

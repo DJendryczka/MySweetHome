@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // >>> Wpisz tu swój adres Google (małymi literami) – administrator <<<
+    function adminEmail() { return 'ADMIN_EMAIL'; }
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function me() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && me() == adminEmail(); }
+    // only people the admin approved (a document allowed/<email>) may use projects
+    function approved() {
+      return signedIn() && (isAdmin() || exists(/databases/$(database)/documents/allowed/$(me())));
+    }
+
+    // approved users, managed only by the admin
+    match /allowed/{email} {
+      allow read: if isAdmin() || (signedIn() && email == me());
+      allow write: if isAdmin();
+    }
+
+    // access requests: anyone signed in may ask for themselves, the admin sees and clears them
+    match /requests/{email} {
+      allow create, update: if signedIn() && email == me();
+      allow read: if isAdmin() || (signedIn() && email == me());
+      allow delete: if isAdmin() || (signedIn() && email == me());
+    }
+
+    // one document per project; "access" = lower-case e-mails of everyone who can open it
+    match /projects/{projectId} {
+      allow read: if approved() && me() in resource.data.access;
+      allow create: if approved()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.ownerEmail == me()
+        && me() in request.resource.data.access
+        && request.resource.data.data is string;
+      allow update: if approved()
+        && me() in resource.data.access
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && resource.data.ownerEmail in request.resource.data.access
+        && request.resource.data.data is string;
+      allow delete: if approved() && resource.data.owner == request.auth.uid;
+    }
+  }
+}

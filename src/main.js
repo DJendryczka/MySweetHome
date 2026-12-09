@@ -3,6 +3,7 @@ import { Store, starterProject, emptyProject, normalize, newId } from './model.j
 import { Editor2D } from './editor2d.js';
 import { View3D } from './view3d.js';
 import { buildLibrary, markTool, Props } from './ui.js';
+import { setupCloud } from './cloudui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,6 +43,9 @@ props.render();
 $('pname').value = store.p.name;
 store.emit('history');
 
+// ---------- cloud (Firebase) ----------
+const cloud = setupCloud(store, { onLoaded: () => { editor.fit(); view.fit(false); } });
+
 // ---------- header ----------
 $('pname').addEventListener('input', (e) => { store.p.name = e.target.value; store.change('header'); });
 $('pname').addEventListener('change', () => store.commit('header'));
@@ -49,11 +53,11 @@ $('bUndo').onclick = () => store.undo();
 $('bRedo').onclick = () => store.redo();
 
 $('bNew').onclick = () => $('dNew').showModal();
-$('dNew').addEventListener('close', () => {
+$('dNew').addEventListener('close', async () => {
   const v = $('dNew').returnValue;
-  if (v === 'empty') store.load(emptyProject());
-  else if (v === 'starter') store.load(starterProject());
-  else return;
+  const p = v === 'empty' ? emptyProject() : v === 'starter' ? starterProject() : null;
+  if (!p) return;
+  if (!(await cloud.startProject(p))) store.load(p);
   editor.fit(); view.fit(false);
 });
 
@@ -77,7 +81,7 @@ $('file').addEventListener('change', async (e) => {
   try {
     const data = JSON.parse(await f.text());
     if (!data || !Array.isArray(data.walls)) throw new Error('format');
-    store.load(normalize(data));
+    if (!(await cloud.startProject(data))) store.load(normalize(data));
     editor.fit(); view.fit(false);
   } catch {
     alert('Nie udało się otworzyć pliku. Czy to na pewno projekt MySweetHome (.json)?');

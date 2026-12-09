@@ -25,6 +25,13 @@
       <button class="btn icon" id="bUndo" title="Cofnij (Ctrl+Z)" aria-label="Cofnij">↶</button>
       <button class="btn icon" id="bRedo" title="Ponów (Ctrl+Y)" aria-label="Ponów">↷</button>
     </div>
+    <div class="grp acct" id="acct" hidden>
+      <span class="cloudstat" id="cloudStat"></span>
+      <button class="btn" id="bProjects" hidden>Projekty</button>
+      <button class="btn" id="bShare" hidden>Udostępnij</button>
+      <button class="btn" id="bUsers" hidden>Użytkownicy</button>
+      <button class="btn" id="bLogin">Zaloguj</button>
+    </div>
     <div class="grp seg" role="group" aria-label="Widok">
       <button data-view="2d">2D</button>
       <button data-view="split">2D + 3D</button>
@@ -65,7 +72,7 @@
   <dialog id="dNew">
     <form method="dialog">
       <h2>Nowy projekt</h2>
-      <p>Obecny projekt zostanie zastąpiony. Jeśli chcesz go zachować, najpierw kliknij Zapisz.</p>
+      <p>Bez logowania obecny projekt zostanie zastąpiony (jeśli chcesz go zachować, najpierw kliknij Zapisz). Po zalogowaniu nowy projekt powstaje w chmurze obok pozostałych.</p>
       <div class="actions">
         <button class="btn" value="empty">Pusty projekt</button>
         <button class="btn" value="starter">Mój dom (z rzutu)</button>
@@ -73,6 +80,58 @@
       </div>
     </form>
   </dialog>
+  <dialog id="dProjects">
+    <h2>Moje projekty</h2>
+    <p class="note" id="pjUser"></p>
+    <div id="pjList" class="pjlist"></div>
+    <div class="actions">
+      <button class="btn" id="pjNewEmpty" type="button">Nowy pusty</button>
+      <button class="btn" id="pjNewStarter" type="button">Nowy: mój dom z rzutu</button>
+      <button class="btn" id="pjUpload" type="button">Wyślij bieżący do chmury</button>
+    </div>
+    <div class="actions dlgfoot">
+      <button class="btn" id="pjLogout" type="button">Wyloguj</button>
+      <button class="btn primary" id="pjClose" type="button">Zamknij</button>
+    </div>
+  </dialog>
+
+  <dialog id="dShare">
+    <h2>Udostępnij projekt</h2>
+    <p class="note">Osoby z tej listy widzą i edytują projekt po zalogowaniu kontem Google na podany adres. Zmiany widać u wszystkich na bieżąco.</p>
+    <div id="shList" class="pjlist"></div>
+    <form id="shForm" class="row">
+      <input id="shEmail" type="email" placeholder="adres e-mail (Google)" required>
+      <button class="btn primary" type="submit">Dodaj</button>
+    </form>
+    <p class="note err" id="shErr"></p>
+    <div class="actions dlgfoot"><button class="btn" id="shClose" type="button">Zamknij</button></div>
+  </dialog>
+
+  <dialog id="dUsers">
+    <h2>Użytkownicy</h2>
+    <p class="note">Tylko osoby zatwierdzone przez Ciebie mogą zapisywać projekty w chmurze.</p>
+    <h3>Czekają na zatwierdzenie</h3>
+    <div id="usReq" class="pjlist"></div>
+    <h3>Zatwierdzeni</h3>
+    <div id="usOk" class="pjlist"></div>
+    <form id="usForm" class="row">
+      <input id="usEmail" type="email" placeholder="dodaj adres e-mail (Google)" required>
+      <button class="btn primary" type="submit">Zatwierdź</button>
+    </form>
+    <p class="note err" id="usErr"></p>
+    <div class="actions dlgfoot"><button class="btn" id="usClose" type="button">Zamknij</button></div>
+  </dialog>
+
+  <dialog id="dWait">
+    <h2>Czekasz na zatwierdzenie</h2>
+    <p id="waitTxt">Twoje konto zostało zgłoszone. Gdy administrator je zatwierdzi, projekty zaczną się zapisywać w chmurze. Do tego czasu możesz pracować lokalnie w tej przeglądarce.</p>
+    <div class="actions dlgfoot">
+      <button class="btn" id="waitCheck" type="button">Sprawdź ponownie</button>
+      <button class="btn" id="waitLogout" type="button">Wyloguj</button>
+      <button class="btn primary" id="waitClose" type="button">OK</button>
+    </div>
+  </dialog>
+
   <input type="file" id="file" accept=".json,application/json" hidden>
   <script type="module" src="/src/main.js"></script>
 </body>

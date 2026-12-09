@@ -45,3 +45,24 @@ Build produkcyjny: `npm run build` (wynik w `dist/`). Push na `main` publikuje a
 - `src/main.js`: start aplikacji, przyciski, skróty klawiszowe
 
 Jednostki: metry. Na planie oś X biegnie w prawo, a Y w dół.
+
+## Chmura i logowanie (Firebase)
+
+Bez konfiguracji aplikacja działa lokalnie: projekt zapisuje się tylko w danej przeglądarce. Po podłączeniu Firebase:
+
+- logowanie kontem Google,
+- projekty zapisują się w chmurze automatycznie i są dostępne na każdym urządzeniu,
+- przycisk **Udostępnij**: projekt może edytować kilka osób, a zmiany widać u wszystkich na żywo,
+- **tylko administrator zatwierdza, kto może korzystać z chmury.** Nowa osoba po zalogowaniu trafia na listę „czekają na zatwierdzenie” w panelu **Użytkownicy**.
+
+### Konfiguracja
+
+1. Na https://console.firebase.google.com utwórz projekt (Google Analytics nie jest potrzebne).
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable**.
+3. **Authentication → Settings → Authorized domains → Add domain**: `djendryczka.github.io` (`localhost` jest już na liście).
+4. **Build → Firestore Database → Create database** (lokalizacja np. `eur3`, tryb produkcyjny).
+5. **Firestore → Rules**: wklej zawartość pliku `firestore.rules`, w miejsce `ADMIN_EMAIL` wpisz swój adres Google małymi literami i kliknij **Publish**.
+6. **Project settings → General → Your apps → Web (`</>`)**: zarejestruj aplikację i skopiuj obiekt `firebaseConfig` do `src/firebase-config.js`. W tym samym pliku w `adminEmail` wpisz swój adres Google.
+7. Commit i push. GitHub Actions zbuduje i opublikuje nową wersję.
+
+Klucze z `firebase-config.js` nie są tajne. Dostępu do danych pilnują reguły z `firestore.rules`.
