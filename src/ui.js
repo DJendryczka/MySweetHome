@@ -174,7 +174,7 @@ export class Props {
         this.zoneDims(o),
         el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia'), el('b', { id: 'zoneArea' }, polyArea(o.points).toFixed(2).replace('.', ',') + ' m²')),
         el('div', { class: 'stat' }, el('span', {}, 'Wierzchołki'), el('b', {}, String(o.points.length))),
-        el('p', { class: 'note' }, 'Przeciągnij kwadraciki, żeby zmienić kształt, albo przeciągnij środek, żeby przesunąć całą strefę.'),
+        el('p', { class: 'note' }, 'Przeciągnij narożnik, żeby zmienić rozmiar (prostokąt zostaje prostokątem, Shift = dowolny kształt). Przeciągnij środek, żeby przesunąć całą strefę.'),
         this.actions(dup, del));
     }
   }

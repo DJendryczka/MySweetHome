@@ -206,7 +206,7 @@ export class Editor2D {
         this.drag = { type: 'wallEnd', w: obj, end: h.end, joined: this.joined(x, y, obj), moved: false };
         return;
       }
-      if (h && h.type === 'zoneVert') { this.drag = { type: 'zoneVert', z: obj, i: h.i, moved: false }; return; }
+      if (h && h.type === 'zoneVert') { this.drag = { type: 'zoneVert', z: obj, i: h.i, rect: isRect(obj.points), pts0: obj.points.map((q) => [...q]), moved: false }; return; }
       if (h && h.type === 'rotate') { this.drag = { type: 'rotate', it: obj, moved: false }; return; }
       const hit = this.hit(p);
       s.select(hit);
@@ -334,7 +334,12 @@ export class Editor2D {
         d.z.points = d.pts0.map(([x, y]) => [+(x + dx).toFixed(3), +(y + dy).toFixed(3)]);
       } else if (d.type === 'zoneVert') {
         const q = this.snap(p, null, true);
-        d.z.points[d.i] = [+q.x.toFixed(3), +q.y.toFixed(3)];
+        const nx = +q.x.toFixed(3), ny = +q.y.toFixed(3);
+        if (d.rect && !e.shiftKey) {
+          // keep rectangles rectangular: neighbours follow the dragged corner
+          const [ox, oy] = d.pts0[d.i];
+          d.z.points = d.pts0.map(([x, y]) => [Math.abs(x - ox) < 0.005 ? nx : x, Math.abs(y - oy) < 0.005 ? ny : y]);
+        } else d.z.points[d.i] = [nx, ny];
       }
       s.change('2d');
       return;
