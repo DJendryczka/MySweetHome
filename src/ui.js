@@ -1,6 +1,6 @@
 // Left library panel + right properties panel.
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES } from './catalog.js';
-import { len, dir, polyArea, newId } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -171,11 +171,53 @@ export class Props {
         this.text('Nazwa', o.name, (v) => (o.name = v)),
         this.select('Rodzaj', o.type, typeOpts, (v) => (o.type = v)),
         this.color('Kolor', o.color || def.color, (v) => (o.color = v), () => (o.color = null)),
-        el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia'), el('b', {}, polyArea(o.points).toFixed(2).replace('.', ',') + ' m²')),
+        this.zoneDims(o),
+        el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia'), el('b', { id: 'zoneArea' }, polyArea(o.points).toFixed(2).replace('.', ',') + ' m²')),
         el('div', { class: 'stat' }, el('span', {}, 'Wierzchołki'), el('b', {}, String(o.points.length))),
         el('p', { class: 'note' }, 'Przeciągnij kwadraciki, żeby zmienić kształt, albo przeciągnij środek, żeby przesunąć całą strefę.'),
         this.actions(dup, del));
     }
+  }
+
+  // width/length + distances from the house for rectangular zones (plot, terrace, driveway…)
+  zoneDims(o) {
+    const box = el('div', { class: 'dims' });
+    if (!isRect(o.points)) {
+      box.append(el('p', { class: 'note' }, 'Ta strefa nie jest prostokątem, więc wymiarów nie da się wpisać. Możesz ją zamienić na prostokąt, który ją obejmuje.'),
+        this.actions(this.btn('Zamień na prostokąt', () => { o.points = rectPts(polyBounds(o.points)); this.done(); this.render(); })));
+      return box;
+    }
+    const b = polyBounds(o.points), hb = houseBounds(this.store.p);
+    const fields = [];
+    const apply = (src) => {
+      if (b.x1 - b.x0 < 0.1) b.x1 = b.x0 + 0.1;
+      if (b.y1 - b.y0 < 0.1) b.y1 = b.y0 + 0.1;
+      o.points = rectPts(b);
+      for (const f of fields) if (f.inp !== src && document.activeElement !== f.inp) f.inp.value = (Math.round(f.get() * 100) / 100).toString();
+      const a = document.getElementById('zoneArea');
+      if (a) a.textContent = polyArea(o.points).toFixed(2).replace('.', ',') + ' m²';
+      this.live();
+    };
+    const f = (label, get, set) => {
+      const inp = el('input', { type: 'number', step: 0.05, inputmode: 'decimal', value: (Math.round(get() * 100) / 100).toString() });
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v)) { set(v); apply(inp); } });
+      inp.addEventListener('change', () => this.done());
+      fields.push({ inp, get });
+      return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, el('em', {}, 'm')));
+    };
+    box.append(el('h3', {}, 'Wymiary'), el('div', { class: 'grid2' },
+      f('Szerokość (←→)', () => b.x1 - b.x0, (v) => (b.x1 = b.x0 + Math.max(0.1, v))),
+      f('Długość (↑↓)', () => b.y1 - b.y0, (v) => (b.y1 = b.y0 + Math.max(0.1, v)))));
+    if (hb) {
+      box.append(el('h3', {}, 'Odległość od domu'),
+        el('p', { class: 'note' }, 'Od zewnętrznej krawędzi ścian do brzegu strefy. Wartość ujemna oznacza, że strefa kończy się przed tą ścianą domu.'),
+        el('div', { class: 'grid2' },
+          f('Z lewej', () => hb.x0 - b.x0, (v) => (b.x0 = Math.min(hb.x0 - v, b.x1 - 0.1))),
+          f('Z prawej', () => b.x1 - hb.x1, (v) => (b.x1 = Math.max(hb.x1 + v, b.x0 + 0.1))),
+          f('Od góry planu', () => hb.y0 - b.y0, (v) => (b.y0 = Math.min(hb.y0 - v, b.y1 - 0.1))),
+          f('Od dołu planu', () => b.y1 - hb.y1, (v) => (b.y1 = Math.max(hb.y1 + v, b.y0 + 0.1)))));
+    }
+    return box;
   }
 
   setWallLength(w, L) {

@@ -38,6 +38,29 @@ export function polyCentroid(pts) {
   }
   return { x: cx / (3 * a), y: cy / (3 * a) };
 }
+// bounding box of the house = all real walls (incl. thickness)
+export function houseBounds(p) {
+  const ws = p.walls.filter((w) => !w.kind || w.kind === 'wall');
+  if (!ws.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const w of ws) {
+    const h = w.t / 2;
+    x0 = Math.min(x0, w.x1 - h, w.x2 - h); x1 = Math.max(x1, w.x1 + h, w.x2 + h);
+    y0 = Math.min(y0, w.y1 - h, w.y2 - h); y1 = Math.max(y1, w.y1 + h, w.y2 + h);
+  }
+  return { x0, y0, x1, y1 };
+}
+export function polyBounds(pts) {
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+export function isRect(pts) {
+  if (pts.length !== 4) return false;
+  const b = polyBounds(pts), e = 0.005;
+  return pts.every(([x, y]) => (Math.abs(x - b.x0) < e || Math.abs(x - b.x1) < e) && (Math.abs(y - b.y0) < e || Math.abs(y - b.y1) < e));
+}
+export const rectPts = (b) => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]);
+
 export function pointInPoly(p, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

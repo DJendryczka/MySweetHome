@@ -1,7 +1,7 @@
 // 2D plan editor on a canvas: draw walls, fences, zones; place doors, windows and items; select, move, edit.
 import { CATALOG_BY, ZONE_TYPES, WALL_KINDS } from './catalog.js';
 import {
-  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners,
+  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect,
   makeWall, makeOpening, makeItem, makeZone,
 } from './model.js';
 
@@ -481,7 +481,10 @@ export class Editor2D {
       this.handle(obj.x1, obj.y1); this.handle(obj.x2, obj.y2);
       this.dimLabel(obj.x1, obj.y1, obj.x2, obj.y2, obj.t);
     }
-    if (obj && sel.kind === 'zone') for (const [x, y] of obj.points) this.handle(x, y);
+    if (obj && sel.kind === 'zone') {
+      this.zoneDimLines(obj);
+      for (const [x, y] of obj.points) this.handle(x, y);
+    }
     if (obj && sel.kind === 'item') {
       const a = (obj.rot * Math.PI) / 180, r = obj.d / 2 + 24 / this.scale;
       const hx = obj.x + Math.sin(a) * r, hy = obj.y - Math.cos(a) * r;
@@ -543,6 +546,36 @@ export class Editor2D {
     c.strokeStyle = '#1b1f23'; c.lineWidth = 2; c.beginPath(); c.moveTo(16, by); c.lineTo(16 + sb * this.scale, by); c.stroke();
     c.fillStyle = '#1b1f23'; c.font = '12px Inter, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
     c.fillText(`${String(sb).replace('.', ',')} m`, 22 + sb * this.scale, by - 4);
+  }
+
+  // dimension lines between the house and a selected rectangular zone
+  zoneDimLines(z) {
+    if (!isRect(z.points)) return;
+    const hb = houseBounds(this.store.p), b = polyBounds(z.points);
+    if (!hb) return;
+    const midY = (Math.max(b.y0, hb.y0) + Math.min(b.y1, hb.y1)) / 2;
+    const midX = (Math.max(b.x0, hb.x0) + Math.min(b.x1, hb.x1)) / 2;
+    const lines = [
+      [b.x0, midY, hb.x0, midY], [hb.x1, midY, b.x1, midY],
+      [midX, b.y0, midX, hb.y0], [midX, hb.y1, midX, b.y1],
+    ];
+    const c = this.ctx;
+    for (const [x1, y1, x2, y2] of lines) {
+      const L = Math.hypot(x2 - x1, y2 - y1);
+      if (L < 0.05) continue;
+      const neg = x2 < x1 || y2 < y1;
+      const X1 = this.sx(x1), Y1 = this.sy(y1), X2 = this.sx(x2), Y2 = this.sy(y2);
+      c.strokeStyle = '#1b1f23'; c.lineWidth = 1.2; c.setLineDash([]);
+      c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2);
+      const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
+      for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
+      c.stroke();
+      const txt = (neg ? '−' : '') + L.toFixed(2).replace('.', ',') + ' m';
+      c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const w = c.measureText(txt).width + 10;
+      c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
+      c.fillStyle = '#fff'; c.fillText(txt, (X1 + X2) / 2, (Y1 + Y2) / 2);
+    }
   }
 
   cross(q) {

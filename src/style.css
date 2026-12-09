@@ -83,6 +83,7 @@ h3:first-child { margin-top: 0; }
 .lib { display: grid; grid-template-columns: 1fr; gap: 2px; }
 
 /* right panel */
+.dims h3 { margin-top: 6px; }
 .right h2 { font-size: 16px; margin: 0 0 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
 .field input, .field select { height: 34px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); padding: 0 8px; color: var(--ink); font-size: 14px; width: 100%; }
