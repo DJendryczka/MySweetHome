@@ -74,6 +74,13 @@ export function itemToLocal(it, p) {
   const a = (-it.rot * Math.PI) / 180, dx = p.x - it.x, dy = p.y - it.y;
   return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
 }
+// axis-aligned bounds of a (rotated) item, including a pool's edge
+export function itemBounds(it) {
+  const e = it.type === 'pool' ? (it.edge ?? 0.3) : 0;
+  const pts = itemCorners({ ...it, w: it.w + 2 * e, d: it.d + 2 * e });
+  const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
 export function itemCorners(it) {
   const a = (it.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
   return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
@@ -93,7 +100,9 @@ export function makeOpening(wallId, type, offset, extra = {}) {
 }
 export function makeItem(type, x, y, extra = {}) {
   const d = CATALOG_BY[type];
-  return { id: newId('i'), type, x, y, rot: 0, w: d.w, d: d.d, h: d.h, elev: d.elev || 0, color: d.color, ...extra };
+  const it = { id: newId('i'), type, x, y, rot: 0, w: d.w, d: d.d, h: d.h, elev: d.elev || 0, color: d.color };
+  if (type === 'pool') Object.assign(it, { shape: d.shape, radius: d.radius, edge: d.edge });
+  return Object.assign(it, extra);
 }
 export function makeZone(type, points, name = '') {
   return { id: newId('z'), type, points, name, color: null };

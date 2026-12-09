@@ -1,6 +1,6 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES } from './catalog.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts } from './model.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES } from './catalog.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -42,6 +42,10 @@ export function buildLibrary(host, editor) {
       grid.append(el('button', { class: 'libitem', 'data-tool': 'item', 'data-arg': d.type, onclick: () => editor.setTool('item', d.type) },
         el('i', { class: d.round ? 'round' : '', style: `background:${d.color}` }), d.name));
     }
+    if (cat === 'out') {
+      grid.append(el('button', { class: 'libitem', 'data-tool': 'zone', 'data-arg': 'deck', onclick: () => editor.setTool('zone', 'deck') },
+        el('i', { style: `background:${ZONE_TYPES.deck.color}` }), 'Taras (rysuj narożniki)'));
+    }
     host.append(el('h3', {}, title), grid);
   }
 }
@@ -61,7 +65,7 @@ export class Props {
   done() { this.store.commit('panel'); }
 
   num(label, value, set, { step = 0.01, min = null, max = null, unit = 'm', digits = 2 } = {}) {
-    const inp = el('input', { type: 'number', step, inputmode: 'decimal', value: fmt(value, digits), min, max });
+    const inp = el('input', { type: 'number', step, inputmode: 'decimal', value: fmt(value, digits), min, max, 'data-k': label });
     inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v)) { set(v); this.live(); } });
     inp.addEventListener('change', () => this.done());
     return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, unit ? el('em', {}, unit) : null));
@@ -118,20 +122,26 @@ export class Props {
 
     if (sel.kind === 'item') {
       const d = CATALOG_BY[o.type] || { name: o.type };
+      const pool = o.type === 'pool';
       put(el('h2', {}, d.name),
+        pool ? this.select('Kształt', o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
         el('div', { class: 'grid2' },
-          this.num('X', o.x, (v) => (o.x = v)), this.num('Y', o.y, (v) => (o.y = v)),
-          this.num('Szerokość', o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
-          this.num('Głębokość', o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
-          this.num('Wysokość', o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
-          this.num('Nad podłogą', o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
+          this.num(pool ? 'Szerokość wody' : 'Szerokość', o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
+          this.num(pool ? 'Długość wody' : 'Głębokość', o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
+          this.num(pool ? 'Głębokość' : 'Wysokość', o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
+          pool ? this.num('Obrzeże', (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
+            : this.num('Nad podłogą', o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
+          pool && o.shape === 'rounded' ? this.num('Promień narożnika', o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
           this.num('Obrót', o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
         this.actions(
           this.btn('↺ 90°', () => { o.rot = (o.rot + 270) % 360; this.done(); this.render(); }),
           this.btn('↻ 90°', () => { o.rot = (o.rot + 90) % 360; this.done(); this.render(); })),
-        this.color('Kolor', o.color, (v) => (o.color = v), () => (o.color = d.color)),
+        d.cat === 'out' ? this.itemHouseDist(o) : null,
+        el('div', { class: 'grid2' }, this.num('X', o.x, (v) => (o.x = v)), this.num('Y', o.y, (v) => (o.y = v))),
+        this.color(pool ? 'Kolor wody' : 'Kolor', o.color, (v) => (o.color = v), () => (o.color = d.color)),
         this.actions(dup, del),
-        el('p', { class: 'note' }, 'Gruba krawędź na planie to tył mebla (np. oparcie). Pomarańczowe kółko obraca, R obraca o 90°.'));
+        pool ? el('p', { class: 'note' }, 'Wymiary to lustro wody, obrzeże jest dookoła. Wymiar zewnętrzny = wymiar wody + 2 × obrzeże.')
+          : el('p', { class: 'note' }, 'Gruba krawędź na planie to tył mebla (np. oparcie). Pomarańczowe kółko obraca, R obraca o 90°.'));
     }
 
     if (sel.kind === 'wall') {
@@ -217,6 +227,53 @@ export class Props {
           f('Od góry planu', () => hb.y0 - b.y0, (v) => (b.y0 = Math.min(hb.y0 - v, b.y1 - 0.1))),
           f('Od dołu planu', () => b.y1 - hb.y1, (v) => (b.y1 = Math.max(hb.y1 + v, b.y0 + 0.1)))));
     }
+    return box;
+  }
+
+  // gap between the house and an outdoor item (pool, shed…), plus its offset along the house
+  itemHouseDist(o) {
+    const hb = houseBounds(this.store.p);
+    if (!hb) return null;
+    const ib = itemBounds(o);
+    const gaps = { left: hb.x0 - ib.x1, right: ib.x0 - hb.x1, top: hb.y0 - ib.y1, bottom: ib.y0 - hb.y1 };
+    const side = Object.entries(gaps).sort((a, b) => b[1] - a[1])[0];
+    const box = el('div', { class: 'dims' });
+    if (side[1] < 0) {
+      box.append(el('p', { class: 'note' }, 'Obiekt nachodzi na dom, więc odległość od domu nie jest liczona.'));
+      return box;
+    }
+    const fields = [];
+    const move = (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); };
+    const f = (label, get, set) => {
+      const inp = el('input', { type: 'number', step: 0.05, inputmode: 'decimal', value: (Math.round(get() * 100) / 100).toString() });
+      inp.addEventListener('input', () => {
+        const v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        set(v);
+        for (const q of fields) if (q.inp !== inp) q.inp.value = (Math.round(q.get() * 100) / 100).toString();
+        const kx = this.host.querySelector('[data-k="X"]'), ky = this.host.querySelector('[data-k="Y"]');
+        if (kx) kx.value = fmt(o.x); if (ky) ky.value = fmt(o.y);
+        this.live();
+      });
+      inp.addEventListener('change', () => this.done());
+      fields.push({ inp, get });
+      return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, el('em', {}, 'm')));
+    };
+    const B = () => itemBounds(o);
+    const names = { left: 'na lewo od domu', right: 'na prawo od domu', top: 'nad domem (góra planu)', bottom: 'pod domem (dół planu)' };
+    const k = side[0];
+    const gap = {
+      left: [() => hb.x0 - B().x1, (v) => move(hb.x0 - B().x1 - v, 0)],
+      right: [() => B().x0 - hb.x1, (v) => move(v - (B().x0 - hb.x1), 0)],
+      top: [() => hb.y0 - B().y1, (v) => move(0, hb.y0 - B().y1 - v)],
+      bottom: [() => B().y0 - hb.y1, (v) => move(0, v - (B().y0 - hb.y1))],
+    }[k];
+    const along = k === 'left' || k === 'right'
+      ? f('Od górnej krawędzi domu', () => B().y0 - hb.y0, (v) => move(0, v - (B().y0 - hb.y0)))
+      : f('Od lewej krawędzi domu', () => B().x0 - hb.x0, (v) => move(v - (B().x0 - hb.x0), 0));
+    box.append(el('h3', {}, 'Odległość od domu'),
+      el('p', { class: 'note' }, `Obiekt jest ${names[k]}. Liczone od zewnętrznej ściany domu do krawędzi obiektu${o.type === 'pool' ? ' (z obrzeżem)' : ''}.`),
+      el('div', { class: 'grid2' }, f('Odstęp od domu', ...gap), along));
     return box;
   }
 

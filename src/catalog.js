@@ -282,10 +282,43 @@ export const CATALOG = [
     build(g, { w, h, color }) { Cyl(g, 0.04, 0.05, h, 0, 0, 0, color, 10); B(g, w, w, w, 0, h, 0, '#fff4c2'); },
   },
   {
+    type: 'pool', name: 'Basen', cat: 'out', w: 4, d: 8, h: 1.5, color: '#4fa3d9', shape: 'rect', radius: 0.5, edge: 0.3,
+    build(g, it) {
+      const { w, d, color } = it, e = it.edge ?? 0.3;
+      const inner = poolShape(w, d, it.shape, it.radius), outer = poolShape(w + 2 * e, d + 2 * e, it.shape, (it.radius ?? 0) + e);
+      outer.holes.push(new THREE.Path(inner.getPoints(48)));
+      const cop = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.05, bevelEnabled: false, curveSegments: 24 }), mat('#d9d4c8'));
+      cop.rotation.x = -Math.PI / 2; cop.receiveShadow = cop.castShadow = true; g.add(cop);
+      const deep = new THREE.Mesh(new THREE.ShapeGeometry(poolShape(w, d, it.shape, it.radius), 24), mat('#1f5f8a'));
+      deep.rotation.x = -Math.PI / 2; deep.position.y = 0.012; g.add(deep);
+      const inset = Math.min(0.35, Math.min(w, d) * 0.12);
+      const mid = new THREE.Mesh(new THREE.ShapeGeometry(poolShape(w - 2 * inset, d - 2 * inset, it.shape, Math.max(0, (it.radius ?? 0) - inset)), 24), mat('#3b8cc4'));
+      mid.rotation.x = -Math.PI / 2; mid.position.y = 0.016; g.add(mid);
+      const water = new THREE.Mesh(new THREE.ShapeGeometry(poolShape(w, d, it.shape, it.radius), 24),
+        new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.1 }));
+      water.rotation.x = -Math.PI / 2; water.position.y = 0.03; water.receiveShadow = true; g.add(water);
+    },
+  },
+  {
     type: 'trampoline', name: 'Trampolina', cat: 'out', w: 3.0, d: 3.0, h: 0.9, color: '#2a3b4c', round: true,
     build(g, { w, h, color }) { Cyl(g, w / 2, w / 2, 0.06, 0, h - 0.06, 0, color, 32); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; B(g, 0.04, h - 0.06, 0.04, Math.cos(a) * w * 0.47, 0, Math.sin(a) * w * 0.47, '#888'); } },
   },
 ];
+// pool outline: rect | rounded | stadium (round ends) | oval
+export const POOL_SHAPES = { rect: 'Prostokątny', rounded: 'Zaokrąglone narożniki', stadium: 'Zaokrąglone końce', oval: 'Owalny' };
+export function poolShape(w, d, shape = 'rect', radius = 0.5) {
+  const s = new THREE.Shape();
+  if (shape === 'oval') { s.absellipse(0, 0, w / 2, d / 2, 0, Math.PI * 2, false, 0); return s; }
+  const r = shape === 'stadium' ? Math.min(w, d) / 2 : shape === 'rounded' ? Math.max(0, Math.min(radius, w / 2, d / 2)) : 0;
+  const x = -w / 2, y = -d / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); if (r) s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + d - r); if (r) s.absarc(x + w - r, y + d - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + d); if (r) s.absarc(x + r, y + d - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r); if (r) s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
 export const CATALOG_BY = Object.fromEntries(CATALOG.map((c) => [c.type, c]));
 
 export function buildItem(it) {
@@ -303,7 +336,7 @@ export const ZONE_TYPES = {
   deck: { name: 'Taras drewniany', color: '#a67c52', y: 0.0, depth: 0.12, layer: 3 },
   paving: { name: 'Kostka / chodnik', color: '#a9a49b', y: 0.012, layer: 2 },
   gravel: { name: 'Żwir', color: '#c9c1b0', y: 0.01, layer: 2 },
-  water: { name: 'Woda / basen', color: '#5aa9d6', y: 0.014, layer: 2 },
+  water: { name: 'Woda / oczko wodne', color: '#5aa9d6', y: 0.014, layer: 2 },
   grass: { name: 'Trawnik', color: '#7fae5a', y: 0.006, layer: 1 },
   plot: { name: 'Granica działki', color: '#93bb6e', y: 0.003, layer: 0 },
 };

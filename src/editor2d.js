@@ -1,5 +1,13 @@
 // 2D plan editor on a canvas: draw walls, fences, zones; place doors, windows and items; select, move, edit.
 import { CATALOG_BY, ZONE_TYPES, WALL_KINDS } from './catalog.js';
+
+// rounded-rectangle / oval path centred on 0,0 (pixels)
+function poolPath(c, w, d, shape, r) {
+  c.beginPath();
+  if (shape === 'oval') { c.ellipse(0, 0, w / 2, d / 2, 0, 0, Math.PI * 2); return; }
+  const rr = shape === 'stadium' ? Math.min(w, d) / 2 : shape === 'rounded' ? Math.max(0, Math.min(r, w / 2, d / 2)) : 0;
+  c.roundRect(-w / 2, -d / 2, w, d, rr);
+}
 import {
   len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect,
   makeWall, makeOpening, makeItem, makeZone,
@@ -232,6 +240,8 @@ export class Editor2D {
         if (Math.hypot(q.x - f.x, q.y - f.y) < 12 / this.scale) { this.finishDraft(); return; }
       }
       if (!this.draft) this.draft = { pts: [] };
+      const lp = this.draft.pts.at(-1);
+      if (lp && Math.hypot(q.x - lp.x, q.y - lp.y) < 0.02) return;
       this.draft.pts.push(q);
       this.draw();
       return;
@@ -398,9 +408,16 @@ export class Editor2D {
     return false;
   }
   finishDraft() {
-    if (this.tool === 'zone' && this.draft && this.draft.pts.length > 2) {
+    const pts = [];
+    for (const q of this.draft?.pts || []) {
+      const last = pts.at(-1);
+      if (!last || Math.hypot(q.x - last.x, q.y - last.y) > 0.02) pts.push(q);
+    }
+    if (pts.length > 2 && Math.hypot(pts[0].x - pts.at(-1).x, pts[0].y - pts.at(-1).y) < 0.02) pts.pop();
+    const area = pts.length > 2 ? polyArea(pts.map((q) => [q.x, q.y])) : 0;
+    if (this.tool === 'zone' && pts.length > 2 && area >= 0.05) {
       const type = this.toolArg || 'grass';
-      const z = makeZone(type, this.draft.pts.map((q) => [+q.x.toFixed(3), +q.y.toFixed(3)]), '');
+      const z = makeZone(type, pts.map((q) => [+q.x.toFixed(3), +q.y.toFixed(3)]), '');
       this.store.p.zones.push(z);
       this.store.sel = { kind: 'zone', id: z.id };
       this.store.commit('2d'); this.store.emit('select');
@@ -665,6 +682,18 @@ export class Editor2D {
     c.strokeStyle = selected ? ACC : 'rgba(0,0,0,.55)';
     c.lineWidth = selected ? 2.5 : 1;
     if ((it.elev || 0) >= 1.2) c.setLineDash([5, 3]);
+    if (it.type === 'pool') {
+      const e = (it.edge ?? 0.3) * this.scale, r = (it.radius ?? 0) * this.scale;
+      poolPath(c, w + 2 * e, d + 2 * e, it.shape, r + e); c.fillStyle = '#d9d4c8'; c.fill(); c.stroke();
+      poolPath(c, w, d, it.shape, r); c.fillStyle = it.color || '#4fa3d9'; c.fill(); c.stroke();
+      c.setLineDash([]);
+      c.restore();
+      if (this.scale > 12) {
+        c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+        c.fillText(`Basen ${String(+it.w.toFixed(2)).replace('.', ',')} × ${String(+it.d.toFixed(2)).replace('.', ',')} m`, X, Y);
+      }
+      return;
+    }
     c.beginPath();
     if (def.round) c.ellipse(0, 0, w / 2, d / 2, 0, 0, Math.PI * 2); else c.rect(-w / 2, -d / 2, w, d);
     c.globalAlpha *= (it.elev || 0) >= 1.2 ? 0.35 : it.type === 'rug' ? 0.6 : 0.9;
