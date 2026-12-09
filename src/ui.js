@@ -132,6 +132,7 @@ export class Props {
           pool ? this.num(t('p.edge'), (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
             : garage ? this.num(t('p.gateW'), o.gateW ?? 2.5, (v) => (o.gateW = Math.max(0.6, v)), { step: 0.1, min: 0.6 })
             : this.num(t('p.elev'), o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
+          garage ? this.num(t('p.gates'), o.gates || 1, (v) => (o.gates = Math.max(1, Math.min(3, Math.round(v)))), { step: 1, min: 1, max: 3, unit: '', digits: 0 }) : null,
           garage && o.roof !== 'flat' ? this.num(t('p.roofH'), o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
           pool && o.shape === 'rounded' ? this.num(t('p.radius'), o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
           this.num(t('p.rot'), o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),

@@ -1,5 +1,5 @@
 // 2D plan editor on a canvas: draw walls, fences, zones; place doors, windows and items; select, move, edit.
-import { CATALOG_BY, ZONE_TYPES, WALL_KINDS } from './catalog.js';
+import { CATALOG_BY, ZONE_TYPES, WALL_KINDS, garageGates } from './catalog.js';
 import { t as tr, num, numShort } from './i18n.js';
 
 // rounded-rectangle / oval path centred on 0,0 (pixels)
@@ -821,9 +821,10 @@ export class Editor2D {
     c.setLineDash([]);
     if (it.type === 'garage') {
       // gate on the front edge, ridge line for a gable roof
-      const gw = Math.min(it.gateW ?? 2.5, it.w - 0.4) * this.scale;
       c.strokeStyle = selected ? ACC : '#2b2f33'; c.lineWidth = Math.max(3, Math.min(6, d * 0.06));
-      c.beginPath(); c.moveTo(-gw / 2, d / 2); c.lineTo(gw / 2, d / 2); c.stroke();
+      c.beginPath();
+      for (const gt of garageGates(it)) { const x = gt.x * this.scale, gw = gt.gw * this.scale; c.moveTo(x - gw / 2, d / 2); c.lineTo(x + gw / 2, d / 2); }
+      c.stroke();
       c.lineWidth = 1; c.setLineDash([6, 4]); c.strokeStyle = 'rgba(0,0,0,.35)';
       if (it.roof === 'gable') { c.beginPath(); c.moveTo(0, -d / 2); c.lineTo(0, d / 2); c.stroke(); }
       c.setLineDash([]);

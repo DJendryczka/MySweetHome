@@ -257,14 +257,16 @@ export const CATALOG = [
   },
   {
     type: 'garage', name: 'Garaż', cat: 'out', w: 6, d: 6, h: 2.6, color: '#e8e4dc',
-    props: { roof: 'gable', roofH: 1.2, gateW: 2.5, roofColor: '#4a4f55' },
+    props: { roof: 'gable', roofH: 1.2, gateW: 2.5, gates: 1, roofColor: '#4a4f55' },
     build(g, it) {
-      const { w, d, h, color } = it, roofH = it.roofH ?? 1.2, gateW = Math.min(it.gateW ?? 2.5, w - 0.4), rc = it.roofColor || '#4a4f55';
+      const { w, d, h, color } = it, roofH = it.roofH ?? 1.2, rc = it.roofColor || '#4a4f55';
       B(g, w, h, d, 0, 0, 0, color);
-      // sectional gate on the front (+z)
+      // sectional gates on the front (+z), spread evenly
       const gh = Math.min(2.2, h - 0.2);
-      B(g, gateW, gh, 0.04, 0, 0, d / 2, '#9aa0a6');
-      for (let i = 1; i < 5; i++) B(g, gateW, 0.015, 0.05, 0, (gh / 5) * i, d / 2, '#7d838a');
+      for (const { x, gw } of garageGates(it)) {
+        B(g, gw, gh, 0.04, x, 0, d / 2, '#9aa0a6');
+        for (let i = 1; i < 5; i++) B(g, gw, 0.015, 0.05, x, (gh / 5) * i, d / 2, '#7d838a');
+      }
       const o = 0.2; // roof overhang
       if (it.roof === 'flat') {
         B(g, w + o, 0.15, d + o, 0, h, 0, rc);
@@ -333,6 +335,13 @@ export const CATALOG = [
   },
 ];
 // pool outline: rect | rounded | stadium (round ends) | oval
+// garage gates: centres along the front wall and the width of each
+export function garageGates(it) {
+  const n = Math.max(1, Math.min(3, Math.round(it.gates || 1)));
+  const gw = Math.max(0.6, Math.min(it.gateW ?? 2.5, (it.w - 0.3 * (n + 1)) / n));
+  const gap = (it.w - n * gw) / (n + 1);
+  return Array.from({ length: n }, (_, i) => ({ x: -it.w / 2 + gap * (i + 1) + gw * (i + 0.5), gw }));
+}
 export const ROOF_TYPES = { gable: 'Dwuspadowy', mono: 'Jednospadowy', flat: 'Płaski' };
 export const POOL_SHAPES = { rect: 'Prostokątny', rounded: 'Zaokrąglone narożniki', stadium: 'Zaokrąglone końce', oval: 'Owalny' };
 export function poolShape(w, d, shape = 'rect', radius = 0.5) {
