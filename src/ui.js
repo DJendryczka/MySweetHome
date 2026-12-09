@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS } from './catalog.js';
 import { t, num } from './i18n.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
 
@@ -125,6 +125,8 @@ export class Props {
       put(el('h2', {}, d.name),
         pool ? this.select(t('p.shape'), o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
         garage ? this.select(t('p.roof'), o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
+        o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
+        o.type === 'stairs' ? this.select(t('p.railing'), o.railing || 'none', RAILINGS, (v) => (o.railing = v)) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? t('p.waterW') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
           this.num(pool ? t('p.waterL') : t('p.depth'), o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
@@ -146,6 +148,7 @@ export class Props {
         this.actions(dup, del),
         garage ? el('p', { class: 'note' }, t('p.note.garage'))
         : pool ? el('p', { class: 'note' }, t('p.note.pool'))
+          : o.type === 'stairs' ? el('p', { class: 'note' }, t('p.note.stairs'))
           : el('p', { class: 'note' }, t('p.note.item')));
     }
 

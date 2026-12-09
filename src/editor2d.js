@@ -819,6 +819,18 @@ export class Editor2D {
     c.globalAlpha = 1;
     c.stroke();
     c.setLineDash([]);
+    if (it.type === 'stairs') {
+      // tread lines and an arrow pointing up the stairs (towards the back)
+      const n = Math.max(3, Math.round((it.h || 2.5) / 0.18)), sd = d / n;
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.setLineDash(it.style === 'open' ? [4, 3] : []);
+      c.beginPath();
+      for (let i = 1; i < n; i++) { const y = d / 2 - sd * i; c.moveTo(-w / 2, y); c.lineTo(w / 2, y); }
+      c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#1b1f23'; c.lineWidth = 1.5; c.beginPath();
+      c.moveTo(0, d / 2 - sd * 0.5); c.lineTo(0, -d / 2 + sd * 0.6);
+      c.moveTo(-Math.min(6, w * 0.2), -d / 2 + sd * 0.6 + 7); c.lineTo(0, -d / 2 + sd * 0.6); c.lineTo(Math.min(6, w * 0.2), -d / 2 + sd * 0.6 + 7);
+      c.stroke();
+    } else
     if (it.type === 'garage') {
       // gate on the front edge, ridge line for a gable roof
       c.strokeStyle = selected ? ACC : '#2b2f33'; c.lineWidth = Math.max(3, Math.min(6, d * 0.06));

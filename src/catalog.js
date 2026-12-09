@@ -202,9 +202,36 @@ export const CATALOG = [
   },
   {
     type: 'stairs', name: 'Schody', cat: 'in', w: 0.9, d: 3.0, h: 2.5, color: '#b08865',
-    build(g, { w, d, h, color }) {
-      const n = Math.max(3, Math.round(h / 0.18)), sd = d / n;
-      for (let i = 0; i < n; i++) B(g, w, (h / n) * (i + 1), sd, 0, 0, d / 2 - sd * (i + 0.5), color);
+    props: { style: 'solid', railing: 'none' },
+    build(g, it) {
+      const { w, d, h, color } = it;
+      const n = Math.max(3, Math.round(h / 0.18)), sd = d / n, rise = h / n;
+      // steps go up towards the back (-z)
+      if (it.style === 'open') {
+        // open riser stairs: treads on two side stringers, see-through underneath
+        const tt = 0.045, sw = 0.06, sh = 0.26;
+        for (let i = 0; i < n; i++) B(g, w - 2 * sw, tt, sd * 1.08, 0, rise * (i + 1) - tt, d / 2 - sd * (i + 0.5), color);
+        const L = Math.hypot(d, h), ang = Math.atan2(h, d);
+        for (const x of [-(w / 2 - sw / 2), w / 2 - sw / 2]) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, L), mat(color));
+          m.rotation.x = ang; m.position.set(x, h / 2 - sh * 0.35, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+        }
+      } else {
+        for (let i = 0; i < n; i++) B(g, w, rise * (i + 1), sd, 0, 0, d / 2 - sd * (i + 0.5), color);
+      }
+      // railing: left / right when walking up
+      const sides = { left: [-1], right: [1], both: [-1, 1] }[it.railing] || [];
+      const rh = 0.9, L = Math.hypot(d, h), ang = Math.atan2(h, d), rc = '#3b3b3b';
+      for (const sx of sides) {
+        const x = sx * (w / 2 - 0.03);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, L), mat(rc));
+        rail.rotation.x = ang; rail.position.set(x, h / 2 + rh, 0); rail.castShadow = true; g.add(rail);
+        const posts = Math.max(2, Math.ceil(d / 0.9) + 1);
+        for (let i = 0; i < posts; i++) {
+          const f = i / (posts - 1), z = d / 2 - f * d, y0 = Math.max(0, f * h);
+          B(g, 0.03, rh, 0.03, x, y0, z, rc);
+        }
+      }
     },
   },
   // ---- outside ----
@@ -342,6 +369,8 @@ export function garageGates(it) {
   const gap = (it.w - n * gw) / (n + 1);
   return Array.from({ length: n }, (_, i) => ({ x: -it.w / 2 + gap * (i + 1) + gw * (i + 0.5), gw }));
 }
+export const STAIR_STYLES = { solid: 0, open: 0 };
+export const RAILINGS = { none: 0, left: 0, right: 0, both: 0 };
 export const ROOF_TYPES = { gable: 'Dwuspadowy', mono: 'Jednospadowy', flat: 'Płaski' };
 export const POOL_SHAPES = { rect: 'Prostokątny', rounded: 'Zaokrąglone narożniki', stadium: 'Zaokrąglone końce', oval: 'Owalny' };
 export function poolShape(w, d, shape = 'rect', radius = 0.5) {
@@ -402,4 +431,6 @@ named(ZONE_TYPES, 'zone.');
 named(WALL_KINDS, 'wall.');
 named(OPENING_TYPES, 'open.');
 for (const k of Object.keys(POOL_SHAPES)) Object.defineProperty(POOL_SHAPES, k, { get: () => t('shape.' + k), enumerable: true, configurable: true });
+for (const k of Object.keys(STAIR_STYLES)) Object.defineProperty(STAIR_STYLES, k, { get: () => t('stair.' + k), enumerable: true, configurable: true });
+for (const k of Object.keys(RAILINGS)) Object.defineProperty(RAILINGS, k, { get: () => t('rail.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(ROOF_TYPES)) Object.defineProperty(ROOF_TYPES, k, { get: () => t('roof.' + k), enumerable: true, configurable: true });
