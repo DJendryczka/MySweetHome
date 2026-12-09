@@ -741,6 +741,15 @@ export class Editor2D {
     c.globalAlpha = 1;
     c.stroke();
     c.setLineDash([]);
+    if (it.type === 'garage') {
+      // gate on the front edge, ridge line for a gable roof
+      const gw = Math.min(it.gateW ?? 2.5, it.w - 0.4) * this.scale;
+      c.strokeStyle = selected ? ACC : '#2b2f33'; c.lineWidth = Math.max(3, Math.min(6, d * 0.06));
+      c.beginPath(); c.moveTo(-gw / 2, d / 2); c.lineTo(gw / 2, d / 2); c.stroke();
+      c.lineWidth = 1; c.setLineDash([6, 4]); c.strokeStyle = 'rgba(0,0,0,.35)';
+      if (it.roof === 'gable') { c.beginPath(); c.moveTo(0, -d / 2); c.lineTo(0, d / 2); c.stroke(); }
+      c.setLineDash([]);
+    } else
     // back edge marker
     if (!def.round && it.type !== 'rug') {
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1.5, Math.min(4, d * 0.08));

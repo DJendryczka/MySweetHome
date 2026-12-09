@@ -255,6 +255,33 @@ export const CATALOG = [
     },
   },
   {
+    type: 'garage', name: 'Garaż', cat: 'out', w: 6, d: 6, h: 2.6, color: '#e8e4dc',
+    props: { roof: 'gable', roofH: 1.2, gateW: 2.5, roofColor: '#4a4f55' },
+    build(g, it) {
+      const { w, d, h, color } = it, roofH = it.roofH ?? 1.2, gateW = Math.min(it.gateW ?? 2.5, w - 0.4), rc = it.roofColor || '#4a4f55';
+      B(g, w, h, d, 0, 0, 0, color);
+      // sectional gate on the front (+z)
+      const gh = Math.min(2.2, h - 0.2);
+      B(g, gateW, gh, 0.04, 0, 0, d / 2, '#9aa0a6');
+      for (let i = 1; i < 5; i++) B(g, gateW, 0.015, 0.05, 0, (gh / 5) * i, d / 2, '#7d838a');
+      const o = 0.2; // roof overhang
+      if (it.roof === 'flat') {
+        B(g, w + o, 0.15, d + o, 0, h, 0, rc);
+      } else if (it.roof === 'mono') {
+        const D = d / 2 + o / 2, sh = new THREE.Shape();
+        sh.moveTo(-D, 0); sh.lineTo(D, 0); sh.lineTo(D, roofH); sh.lineTo(-D, 0.12); sh.lineTo(-D, 0);
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: w + o, bevelEnabled: false }), [mat(color), mat(rc)]);
+        m.rotation.y = -Math.PI / 2; m.position.set(w / 2 + o / 2, h, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+      } else {
+        const W2 = w / 2 + o / 2, sh = new THREE.Shape();
+        sh.moveTo(-W2, 0); sh.lineTo(W2, 0); sh.lineTo(0, roofH); sh.lineTo(-W2, 0);
+        // caps (gable ends) in wall colour, slopes in roof colour
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: d + o, bevelEnabled: false }), [mat(color), mat(rc)]);
+        m.position.set(0, h, -d / 2 - o / 2); m.castShadow = m.receiveShadow = true; g.add(m);
+      }
+    },
+  },
+  {
     type: 'greenhouse', name: 'Szklarnia', cat: 'out', w: 2.5, d: 3.0, h: 2.4, color: '#dfe6e8',
     build(g, { w, d, h }) {
       const m = B(g, w, h, d, 0, 0, 0, GLASS); m.castShadow = false;
@@ -305,6 +332,7 @@ export const CATALOG = [
   },
 ];
 // pool outline: rect | rounded | stadium (round ends) | oval
+export const ROOF_TYPES = { gable: 'Dwuspadowy', mono: 'Jednospadowy', flat: 'Płaski' };
 export const POOL_SHAPES = { rect: 'Prostokątny', rounded: 'Zaokrąglone narożniki', stadium: 'Zaokrąglone końce', oval: 'Owalny' };
 export function poolShape(w, d, shape = 'rect', radius = 0.5) {
   const s = new THREE.Shape();

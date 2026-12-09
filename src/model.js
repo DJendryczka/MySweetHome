@@ -115,6 +115,7 @@ export function makeItem(type, x, y, extra = {}) {
   const d = CATALOG_BY[type];
   const it = { id: newId('i'), type, x, y, rot: 0, w: d.w, d: d.d, h: d.h, elev: d.elev || 0, color: d.color };
   if (type === 'pool') Object.assign(it, { shape: d.shape, radius: d.radius, edge: d.edge });
+  if (d.props) Object.assign(it, d.props);
   return Object.assign(it, extra);
 }
 export function makeZone(type, points, name = '') {

@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES } from './catalog.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -122,15 +122,18 @@ export class Props {
 
     if (sel.kind === 'item') {
       const d = CATALOG_BY[o.type] || { name: o.type };
-      const pool = o.type === 'pool';
+      const pool = o.type === 'pool', garage = o.type === 'garage';
       put(el('h2', {}, d.name),
         pool ? this.select('Kształt', o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
+        garage ? this.select('Dach', o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? 'Szerokość wody' : 'Szerokość', o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
           this.num(pool ? 'Długość wody' : 'Głębokość', o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
-          this.num(pool ? 'Głębokość' : 'Wysokość', o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
+          this.num(pool ? 'Głębokość' : garage ? 'Wysokość ścian' : 'Wysokość', o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
           pool ? this.num('Obrzeże', (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
+            : garage ? this.num('Szerokość bramy', o.gateW ?? 2.5, (v) => (o.gateW = Math.max(0.6, v)), { step: 0.1, min: 0.6 })
             : this.num('Nad podłogą', o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
+          garage && o.roof !== 'flat' ? this.num('Wysokość dachu', o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
           pool && o.shape === 'rounded' ? this.num('Promień narożnika', o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
           this.num('Obrót', o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
         this.actions(
@@ -138,9 +141,11 @@ export class Props {
           this.btn('↻ 90°', () => { o.rot = (o.rot + 90) % 360; this.done(); this.render(); })),
         d.cat === 'out' ? this.itemHouseDist(o) : null,
         el('div', { class: 'grid2' }, this.num('X', o.x, (v) => (o.x = v)), this.num('Y', o.y, (v) => (o.y = v))),
-        this.color(pool ? 'Kolor wody' : 'Kolor', o.color, (v) => (o.color = v), () => (o.color = d.color)),
+        this.color(pool ? 'Kolor wody' : garage ? 'Kolor ścian' : 'Kolor', o.color, (v) => (o.color = v), () => (o.color = d.color)),
+        garage ? this.color('Kolor dachu', o.roofColor, (v) => (o.roofColor = v), () => (o.roofColor = d.props.roofColor)) : null,
         this.actions(dup, del),
-        pool ? el('p', { class: 'note' }, 'Wymiary to lustro wody, obrzeże jest dookoła. Wymiar zewnętrzny = wymiar wody + 2 × obrzeże.')
+        garage ? el('p', { class: 'note' }, 'Brama jest po stronie zaznaczonej na planie grubą linią. Obróć garaż (R lub przyciski ↺ ↻), żeby brama była od strony podjazdu.')
+        : pool ? el('p', { class: 'note' }, 'Wymiary to lustro wody, obrzeże jest dookoła. Wymiar zewnętrzny = wymiar wody + 2 × obrzeże.')
           : el('p', { class: 'note' }, 'Gruba krawędź na planie to tył mebla (np. oparcie). Pomarańczowe kółko obraca, R obraca o 90°.'));
     }
 
