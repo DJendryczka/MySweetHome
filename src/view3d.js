@@ -259,7 +259,13 @@ export class View3D {
     // items
     for (const it of p.items) {
       const g = buildItem(it);
-      g.position.set(it.x, (it.elev || 0) * (it.elev > 1 ? k : 1), it.y);
+      // stand on top of a raised zone (terrace deck) if the item is on one
+      let base = 0;
+      for (const z of p.zones) {
+        const zd = ZONE_TYPES[z.type];
+        if (zd?.depth && z.points.length > 2 && pointInPoly({ x: it.x, y: it.y }, z.points)) base = Math.max(base, zd.y + zd.depth);
+      }
+      g.position.set(it.x, base + (it.elev || 0) * (it.elev > 1 ? k : 1), it.y);
       g.rotation.y = (-it.rot * Math.PI) / 180;
       if (this.lowWalls && it.h + (it.elev || 0) > 1.2 && it.type !== 'tree' && it.type !== 'pine') g.scale.y = Math.max(0.35, (2.5 * k) / (it.h + (it.elev || 0)));
       g.userData.ref = { kind: 'item', id: it.id };
