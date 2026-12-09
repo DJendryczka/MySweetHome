@@ -1,0 +1,343 @@
+// Translations: Swedish (default), Polish, English.
+// t('key', { name: 'x' }) replaces {name} in the text. Missing keys fall back to Swedish.
+const LS = 'mysweethome-lang';
+export const LANGS = { sv: 'Svenska', pl: 'Polski', en: 'English' };
+const LOCALE = { sv: 'sv-SE', pl: 'pl-PL', en: 'en-GB' };
+
+const D = {
+  // ---------- header / general ----------
+  'app.title': ['MySweetHome – planera hus och tomt', 'MySweetHome – projektant domu i działki', 'MySweetHome – house and garden planner'],
+  'btn.new': ['Nytt', 'Nowy', 'New'],
+  'btn.open': ['Öppna', 'Otwórz', 'Open'],
+  'btn.save': ['Spara', 'Zapisz', 'Save'],
+  'btn.undo': ['Ångra (Ctrl+Z)', 'Cofnij (Ctrl+Z)', 'Undo (Ctrl+Z)'],
+  'btn.redo': ['Gör om (Ctrl+Y)', 'Ponów (Ctrl+Y)', 'Redo (Ctrl+Y)'],
+  'btn.projects': ['Projekt', 'Projekty', 'Projects'],
+  'btn.share': ['Dela', 'Udostępnij', 'Share'],
+  'btn.users': ['Användare', 'Użytkownicy', 'Users'],
+  'btn.login': ['Logga in', 'Zaloguj', 'Sign in'],
+  'btn.tools': ['Verktyg', 'Narzędzia', 'Tools'],
+  'btn.props': ['Egenskaper', 'Właściwości', 'Properties'],
+  'btn.close': ['Stäng', 'Zamknij', 'Close'],
+  'btn.cancel': ['Avbryt', 'Anuluj', 'Cancel'],
+  'btn.add': ['Lägg till', 'Dodaj', 'Add'],
+  'btn.logout': ['Logga ut', 'Wyloguj', 'Sign out'],
+  'btn.delete': ['Ta bort', 'Usuń', 'Delete'],
+  'btn.duplicate': ['Duplicera', 'Duplikuj', 'Duplicate'],
+  'btn.default': ['Standard', 'Domyślny', 'Default'],
+  'btn.openItem': ['Öppna', 'Otwórz', 'Open'],
+  'btn.approve': ['Godkänn', 'Zatwierdź', 'Approve'],
+  'btn.reject': ['Avvisa', 'Odrzuć', 'Reject'],
+  'btn.revoke': ['Ta bort åtkomst', 'Odbierz dostęp', 'Revoke access'],
+  'btn.retry': ['Försök igen', 'Spróbuj ponownie', 'Try again'],
+  'view.group': ['Vy', 'Widok', 'View'],
+  'view.fit': ['Anpassa', 'Dopasuj', 'Fit'],
+  'view.snap': ['Fäst', 'Przyciąganie', 'Snap'],
+  'view.3d': ['3D-vy', 'Widok 3D', '3D view'],
+  'view.top': ['Uppifrån', 'Z góry', 'Top view'],
+  'view.low': ['Låga väggar', 'Niskie ściany', 'Low walls'],
+  'view.labels': ['Etiketter', 'Podpisy', 'Labels'],
+  'view.walk': ['Promenad', 'Spacer', 'Walk'],
+  'view.png': ['Bild PNG', 'Zdjęcie PNG', 'PNG image'],
+  'view.walkhint': ['WASD / pilar – gå · mus – titta runt · Shift – snabbare · Esc – avsluta', 'WASD / strzałki – chodzenie · mysz – rozglądanie · Shift – szybciej · Esc – wyjście', 'WASD / arrows – walk · mouse – look around · Shift – faster · Esc – exit'],
+  'file.bad': ['Filen kunde inte öppnas. Är det verkligen ett MySweetHome-projekt (.json)?', 'Nie udało się otworzyć pliku. Czy to na pewno projekt MySweetHome (.json)?', 'Could not open the file. Is it a MySweetHome project (.json)?'],
+
+  // ---------- new project dialog ----------
+  'new.title': ['Nytt projekt', 'Nowy projekt', 'New project'],
+  'new.text': ['Det nya projektet skapas i molnet bredvid dina andra projekt.', 'Nowy projekt powstanie w chmurze obok pozostałych.', 'The new project is created in the cloud next to your other projects.'],
+  'new.empty': ['Tomt projekt', 'Pusty projekt', 'Empty project'],
+  'new.starter': ['Exempel: huset från planritningen', 'Przykład: dom z rzutu', 'Example: house from the floor plan'],
+
+  // ---------- library ----------
+  'lib.tools': ['Verktyg', 'Narzędzia', 'Tools'],
+  'lib.zones': ['Ytor och golv', 'Strefy i podłogi', 'Areas and floors'],
+  'lib.zonesNote': ['Rita en polygon: rum, gräsmatta, altan, uppfart…', 'Rysujesz wielokąt: pokój, trawnik, taras, podjazd…', 'Draw a polygon: room, lawn, terrace, driveway…'],
+  'lib.in': ['Möbler och inredning', 'Meble i wyposażenie', 'Furniture and fittings'],
+  'lib.out': ['Trädgård och tomt', 'Ogród i podwórko', 'Garden and yard'],
+  'lib.deck': ['Altan (rita hörnen)', 'Taras (rysuj narożniki)', 'Terrace (draw corners)'],
+  'tool.select': ['Markera', 'Zaznacz', 'Select'],
+  'tool.wall': ['Vägg', 'Ściana', 'Wall'],
+  'tool.door': ['Dörr', 'Drzwi', 'Door'],
+  'tool.window': ['Fönster', 'Okno', 'Window'],
+  'tool.slide': ['Altandörr', 'Drzwi tarasowe', 'Patio door'],
+  'tool.fence': ['Staket', 'Ogrodzenie', 'Fence'],
+  'tool.hedge': ['Häck', 'Żywopłot', 'Hedge'],
+
+  // ---------- catalogue ----------
+  'item.sofa': ['Soffa', 'Sofa', 'Sofa'],
+  'item.armchair': ['Fåtölj', 'Fotel', 'Armchair'],
+  'item.bed': ['Dubbelsäng', 'Łóżko podwójne', 'Double bed'],
+  'item.bed-single': ['Enkelsäng', 'Łóżko pojedyncze', 'Single bed'],
+  'item.nightstand': ['Sängbord', 'Szafka nocna', 'Nightstand'],
+  'item.wardrobe': ['Garderob', 'Szafa', 'Wardrobe'],
+  'item.dresser': ['Byrå', 'Komoda', 'Dresser'],
+  'item.bookshelf': ['Bokhylla', 'Regał', 'Bookshelf'],
+  'item.table': ['Bord', 'Stół', 'Table'],
+  'item.chair': ['Stol', 'Krzesło', 'Chair'],
+  'item.desk': ['Skrivbord', 'Biurko', 'Desk'],
+  'item.coffee-table': ['Soffbord', 'Stolik kawowy', 'Coffee table'],
+  'item.tv-bench': ['TV-bänk', 'Szafka RTV', 'TV bench'],
+  'item.tv': ['TV', 'Telewizor', 'TV'],
+  'item.rug': ['Matta', 'Dywan', 'Rug'],
+  'item.plant': ['Växt', 'Roślina', 'Plant'],
+  'item.counter': ['Köksskåp', 'Szafka kuchenna', 'Kitchen cabinet'],
+  'item.sink-counter': ['Diskbänk', 'Zlewozmywak', 'Sink unit'],
+  'item.stove-counter': ['Spis', 'Kuchenka', 'Cooker'],
+  'item.tall-cabinet': ['Högskåp', 'Słupek kuchenny', 'Tall cabinet'],
+  'item.wall-cabinet': ['Väggskåp', 'Szafka wisząca', 'Wall cabinet'],
+  'item.fridge': ['Kylskåp', 'Lodówka', 'Fridge'],
+  'item.island': ['Köksö', 'Wyspa kuchenna', 'Kitchen island'],
+  'item.toilet': ['Toalett', 'WC', 'Toilet'],
+  'item.vanity': ['Tvättställ med skåp', 'Umywalka z szafką', 'Vanity unit'],
+  'item.bathtub': ['Badkar', 'Wanna', 'Bathtub'],
+  'item.shower': ['Dusch', 'Prysznic', 'Shower'],
+  'item.washer': ['Tvättmaskin', 'Pralka', 'Washing machine'],
+  'item.stairs': ['Trappa', 'Schody', 'Stairs'],
+  'item.tree': ['Lövträd', 'Drzewo', 'Tree'],
+  'item.pine': ['Gran', 'Świerk', 'Spruce'],
+  'item.bush': ['Buske', 'Krzew', 'Bush'],
+  'item.car': ['Bil', 'Samochód', 'Car'],
+  'item.shed': ['Förråd', 'Domek narzędziowy', 'Tool shed'],
+  'item.garage': ['Garage', 'Garaż', 'Garage'],
+  'item.greenhouse': ['Växthus', 'Szklarnia', 'Greenhouse'],
+  'item.garden-table': ['Trädgårdsbord', 'Stół ogrodowy', 'Garden table'],
+  'item.garden-chair': ['Trädgårdsstol', 'Krzesło ogrodowe', 'Garden chair'],
+  'item.lounger': ['Solstol', 'Leżak', 'Sun lounger'],
+  'item.grill': ['Grill', 'Grill', 'Barbecue'],
+  'item.lamp': ['Trädgårdslampa', 'Lampa ogrodowa', 'Garden lamp'],
+  'item.pool': ['Pool', 'Basen', 'Pool'],
+  'item.trampoline': ['Studsmatta', 'Trampolina', 'Trampoline'],
+  'pool.label': ['Pool {w} × {d} m', 'Basen {w} × {d} m', 'Pool {w} × {d} m'],
+
+  'zone.room': ['Rum (trägolv)', 'Pokój (podłoga drewniana)', 'Room (wood floor)'],
+  'zone.tile': ['Rum (klinker)', 'Pokój (płytki)', 'Room (tiles)'],
+  'zone.deck': ['Trädäck / altan', 'Taras drewniany', 'Wooden deck'],
+  'zone.paving': ['Marksten / gång', 'Kostka / chodnik', 'Paving / path'],
+  'zone.gravel': ['Grus', 'Żwir', 'Gravel'],
+  'zone.water': ['Vatten / damm', 'Woda / oczko wodne', 'Water / pond'],
+  'zone.grass': ['Gräsmatta', 'Trawnik', 'Lawn'],
+  'zone.plot': ['Tomtgräns', 'Granica działki', 'Plot boundary'],
+  'wall.wall': ['Vägg', 'Ściana', 'Wall'],
+  'wall.fence': ['Staket', 'Ogrodzenie', 'Fence'],
+  'wall.hedge': ['Häck', 'Żywopłot', 'Hedge'],
+  'open.window': ['Fönster', 'Okno', 'Window'],
+  'open.door': ['Dörr', 'Drzwi', 'Door'],
+  'open.slide': ['Skjutdörr / altandörr', 'Drzwi przesuwne / tarasowe', 'Sliding / patio door'],
+  'shape.rect': ['Rektangulär', 'Prostokątny', 'Rectangular'],
+  'shape.rounded': ['Rundade hörn', 'Zaokrąglone narożniki', 'Rounded corners'],
+  'shape.stadium': ['Rundade kortsidor', 'Zaokrąglone końce', 'Rounded ends'],
+  'shape.oval': ['Oval', 'Owalny', 'Oval'],
+  'roof.gable': ['Sadeltak', 'Dwuspadowy', 'Gable'],
+  'roof.mono': ['Pulpettak', 'Jednospadowy', 'Mono-pitch'],
+  'roof.flat': ['Platt tak', 'Płaski', 'Flat'],
+
+  // ---------- properties panel ----------
+  'p.shape': ['Form', 'Kształt', 'Shape'],
+  'p.roof': ['Tak', 'Dach', 'Roof'],
+  'p.width': ['Bredd', 'Szerokość', 'Width'],
+  'p.depth': ['Djup', 'Głębokość', 'Depth'],
+  'p.height': ['Höjd', 'Wysokość', 'Height'],
+  'p.waterW': ['Vattenyta bredd', 'Szerokość wody', 'Water width'],
+  'p.waterL': ['Vattenyta längd', 'Długość wody', 'Water length'],
+  'p.poolDepth': ['Djup', 'Głębokość', 'Depth'],
+  'p.wallH': ['Vägghöjd', 'Wysokość ścian', 'Wall height'],
+  'p.edge': ['Kant', 'Obrzeże', 'Coping'],
+  'p.gateW': ['Portbredd', 'Szerokość bramy', 'Door width'],
+  'p.elev': ['Över golvet', 'Nad podłogą', 'Above floor'],
+  'p.roofH': ['Takhöjd', 'Wysokość dachu', 'Roof height'],
+  'p.radius': ['Hörnradie', 'Promień narożnika', 'Corner radius'],
+  'p.rot': ['Rotation', 'Obrót', 'Rotation'],
+  'p.color': ['Färg', 'Kolor', 'Colour'],
+  'p.waterColor': ['Vattenfärg', 'Kolor wody', 'Water colour'],
+  'p.wallColor': ['Väggfärg', 'Kolor ścian', 'Wall colour'],
+  'p.roofColor': ['Takfärg', 'Kolor dachu', 'Roof colour'],
+  'p.note.garage': ['Porten sitter på sidan med den tjocka linjen på planen. Vrid garaget (R eller ↺ ↻) så att porten vetter mot uppfarten.', 'Brama jest po stronie zaznaczonej na planie grubą linią. Obróć garaż (R lub przyciski ↺ ↻), żeby brama była od strony podjazdu.', 'The door is on the side marked with the thick line on the plan. Rotate the garage (R or ↺ ↻) so it faces the driveway.'],
+  'p.note.pool': ['Måtten gäller vattenytan, kanten går runt om. Yttermått = vattenyta + 2 × kant.', 'Wymiary to lustro wody, obrzeże jest dookoła. Wymiar zewnętrzny = wymiar wody + 2 × obrzeże.', 'Sizes are the water surface; the coping goes around it. Outer size = water + 2 × coping.'],
+  'p.note.item': ['Den tjocka kanten på planen är möbelns baksida (t.ex. ryggstöd). Den orange cirkeln roterar, R roterar 90°.', 'Gruba krawędź na planie to tył mebla (np. oparcie). Pomarańczowe kółko obraca, R obraca o 90°.', 'The thick edge on the plan is the back (e.g. backrest). The orange circle rotates, R rotates by 90°.'],
+  'p.kind': ['Typ', 'Rodzaj', 'Kind'],
+  'p.length': ['Längd', 'Długość', 'Length'],
+  'p.thick': ['Tjocklek', 'Grubość', 'Thickness'],
+  'p.angle': ['Vinkel', 'Kąt', 'Angle'],
+  'p.note.wall': ['Dra i rutorna i ändarna för att ändra formen. Sammanfogade väggar följer med.', 'Przeciągnij kwadraciki na końcach, żeby zmienić kształt. Połączone ściany przesuwają się razem.', 'Drag the squares at the ends to reshape. Joined walls move together.'],
+  'p.reverse': ['Vänd riktning', 'Odwróć kierunek', 'Reverse direction'],
+  'p.type': ['Typ', 'Typ', 'Type'],
+  'p.sill': ['Bröstning', 'Parapet', 'Sill height'],
+  'p.fromStart': ['Från väggens början', 'Od początku ściany', 'From wall start'],
+  'p.swing': ['Öppna åt andra hållet', 'Otwieranie na drugą stronę', 'Swing the other way'],
+  'p.hinge': ['Gångjärn på andra sidan', 'Zawias z drugiej strony', 'Hinge on the other side'],
+  'p.name': ['Namn', 'Nazwa', 'Name'],
+  'p.toPool': ['Gör om till pool (med rundning och kant)', 'Zamień na basen (z zaokrągleniem i obrzeżem)', 'Turn into a pool (with rounding and coping)'],
+  'p.area': ['Yta', 'Powierzchnia', 'Area'],
+  'p.vertices': ['Hörn', 'Wierzchołki', 'Vertices'],
+  'p.note.zone': ['Dra i ett hörn för att ändra storlek (rektangeln förblir rektangel, Shift = fri form). Dra i mitten för att flytta hela ytan.', 'Przeciągnij narożnik, żeby zmienić rozmiar (prostokąt zostaje prostokątem, Shift = dowolny kształt). Przeciągnij środek, żeby przesunąć całą strefę.', 'Drag a corner to resize (a rectangle stays a rectangle, Shift = free shape). Drag the middle to move the whole area.'],
+  'p.notRect': ['Ytan är inte en rektangel, så måtten kan inte skrivas in. Du kan göra om den till en rektangel som omsluter den.', 'Ta strefa nie jest prostokątem, więc wymiarów nie da się wpisać. Możesz ją zamienić na prostokąt, który ją obejmuje.', 'This area is not a rectangle, so its size cannot be typed in. You can turn it into the rectangle around it.'],
+  'p.toRect': ['Gör om till rektangel', 'Zamień na prostokąt', 'Turn into rectangle'],
+  'p.dims': ['Mått', 'Wymiary', 'Size'],
+  'p.dimW': ['Bredd (←→)', 'Szerokość (←→)', 'Width (←→)'],
+  'p.dimL': ['Längd (↑↓)', 'Długość (↑↓)', 'Length (↑↓)'],
+  'p.dist': ['Avstånd från huset', 'Odległość od domu', 'Distance from the house'],
+  'p.dist.encl': ['Ytan omger huset. Mäts från väggarnas utsida till ytans gräns.', 'Strefa otacza dom. Liczone od zewnętrznej krawędzi ścian do granicy strefy.', 'The area surrounds the house. Measured from the outside of the walls to the edge of the area.'],
+  'p.d.left': ['Till vänster', 'Z lewej', 'Left'],
+  'p.d.right': ['Till höger', 'Z prawej', 'Right'],
+  'p.d.top': ['Från planens överkant', 'Od góry planu', 'From top of plan'],
+  'p.d.bottom': ['Från planens nederkant', 'Od dołu planu', 'From bottom of plan'],
+  'p.dist.overlap': ['Överlappar huset, så avståndet räknas inte.', 'Nachodzi na dom, więc odległość od domu nie jest liczona.', 'Overlaps the house, so no distance is shown.'],
+  'p.side.left': ['till vänster om huset', 'na lewo od domu', 'to the left of the house'],
+  'p.side.right': ['till höger om huset', 'na prawo od domu', 'to the right of the house'],
+  'p.side.top': ['ovanför huset (planens överkant)', 'nad domem (góra planu)', 'above the house (top of plan)'],
+  'p.side.bottom': ['nedanför huset (planens nederkant)', 'pod domem (dół planu)', 'below the house (bottom of plan)'],
+  'p.alongTop': ['Från husets överkant', 'Od górnej krawędzi domu', 'From top edge of house'],
+  'p.alongLeft': ['Från husets vänstra kant', 'Od lewej krawędzi domu', 'From left edge of house'],
+  'p.dist.note': ['Ligger {side}. Mäts från husets yttervägg till närmaste kant.', 'Leży {side}. Liczone od zewnętrznej ściany domu do najbliższej krawędzi.', 'Lies {side}. Measured from the outer wall of the house to the nearest edge.'],
+  'p.gap': ['Avstånd till huset', 'Odstęp od domu', 'Gap to house'],
+  'p.project': ['Projekt', 'Projekt', 'Project'],
+  'p.pname': ['Projektnamn', 'Nazwa projektu', 'Project name'],
+  'p.defWallH': ['Standard vägghöjd', 'Domyślna wysokość ścian', 'Default wall height'],
+  'p.roomsArea': ['Rumsyta', 'Powierzchnia pomieszczeń', 'Room area'],
+  'p.plot': ['Tomt', 'Działka', 'Plot'],
+  'p.counts': ['Väggar / öppningar / objekt', 'Ściany / otwory / obiekty', 'Walls / openings / objects'],
+  'p.keys': ['Kortkommandon', 'Skróty klawiszowe', 'Keyboard shortcuts'],
+  'k.select': ['markera', 'zaznaczanie', 'select'],
+  'k.wall': ['rita väggar', 'rysuj ściany', 'draw walls'],
+  'k.doorwin': ['dörr / fönster', 'drzwi / okno', 'door / window'],
+  'k.fence': ['staket', 'ogrodzenie', 'fence'],
+  'k.numKey': ['tal + Enter', 'liczba + Enter', 'number + Enter'],
+  'k.num': ['väggens längd', 'długość ściany', 'wall length'],
+  'k.angle': ['fri vinkel', 'dowolny kąt', 'any angle'],
+  'k.rot': ['rotera 90°', 'obróć o 90°', 'rotate 90°'],
+  'k.arrowsKey': ['Pilar', 'Strzałki', 'Arrows'],
+  'k.arrows': ['flytta 5 cm', 'przesuń o 5 cm', 'move 5 cm'],
+  'k.dup': ['duplicera', 'duplikuj', 'duplicate'],
+  'k.del': ['ta bort', 'usuń', 'delete'],
+  'k.undo': ['ångra / gör om', 'cofnij / ponów', 'undo / redo'],
+  'k.spaceKey': ['Mellanslag + mus', 'Spacja + mysz', 'Space + mouse'],
+  'k.space': ['panorera', 'przesuwanie widoku', 'pan the view'],
+  'k.esc': ['avsluta / avmarkera', 'zakończ / odznacz', 'finish / deselect'],
+  'p.note.project': ['Projektet sparas automatiskt i molnet. Spara laddar ner en .json-fil som säkerhetskopia.', 'Projekt zapisuje się automatycznie w chmurze. Zapisz pobiera plik .json jako kopię zapasową.', 'The project is saved to the cloud automatically. Save downloads a .json file as a backup.'],
+
+  // ---------- 2D editor ----------
+  'h.select': ['Klicka för att markera · dra för att flytta · dra i tom yta för att panorera', 'Kliknij, żeby zaznaczyć · przeciągnij, żeby przesunąć · przeciągnij puste miejsce, żeby przesunąć widok', 'Click to select · drag to move · drag empty space to pan'],
+  'h.wall': ['Klicka hörn efter hörn · skriv ett tal + Enter = längd i meter · Shift = fri vinkel · Esc / dubbelklick = klar', 'Klikaj kolejne narożniki · wpisz liczbę + Enter = długość w metrach · Shift = dowolny kąt · Esc / podwójny klik = koniec', 'Click corner by corner · type a number + Enter = length in metres · Shift = any angle · Esc / double-click = done'],
+  'h.zone': ['Klicka hörnen · klicka första punkten, Enter eller dubbelklick för att stänga · Esc = avbryt', 'Klikaj wierzchołki · kliknij pierwszy punkt, Enter lub podwójny klik, żeby zamknąć · Esc = anuluj', 'Click the corners · click the first point, Enter or double-click to close · Esc = cancel'],
+  'h.opening': ['Klicka på en vägg för att sätta in · Esc = klar', 'Kliknij na ścianę, żeby wstawić · Esc = koniec', 'Click a wall to insert · Esc = done'],
+  'h.item': ['Klicka på planen för att placera', 'Kliknij na planie, żeby postawić', 'Click on the plan to place'],
+  'h.typed': ['Längd: {v} m – Enter för att bekräfta', 'Długość: {v} m – Enter, żeby zatwierdzić', 'Length: {v} m – Enter to confirm'],
+  'h.area': ['Yta: {v} m² – klicka första punkten för att stänga', 'Powierzchnia: {v} m² – kliknij pierwszy punkt, żeby zamknąć', 'Area: {v} m² – click the first point to close'],
+
+  // ---------- cloud ----------
+  'c.connecting': ['Ansluter…', 'Łączenie…', 'Connecting…'],
+  'c.unavailable': ['Molnet otillgängligt', 'Chmura niedostępna', 'Cloud unavailable'],
+  'c.waiting': ['Väntar på godkännande', 'Czeka na zatwierdzenie', 'Awaiting approval'],
+  'c.error': ['Molnfel', 'Błąd chmury', 'Cloud error'],
+  'c.gone': ['Projektet är inte tillgängligt', 'Projekt niedostępny', 'Project unavailable'],
+  'c.saved': ['Sparat i molnet', 'Zapisano w chmurze', 'Saved to cloud'],
+  'c.saving': ['Sparar…', 'Zapisywanie…', 'Saving…'],
+  'c.saveErr': ['Kunde inte spara', 'Błąd zapisu', 'Save failed'],
+  'c.creating': ['Skapar projekt…', 'Tworzenie projektu…', 'Creating project…'],
+  'c.noProject': ['Inget projekt öppet', 'Brak otwartego projektu', 'No project open'],
+  'c.loginFail': ['Inloggningen misslyckades ({code}).', 'Logowanie nie powiodło się ({code}).', 'Sign-in failed ({code}).'],
+  'c.badDomain': ['Domänen är inte tillagd i Firebase (Authentication → Settings → Authorized domains).', 'Ta domena nie jest dodana w Firebase (Authentication → Settings → Authorized domains).', 'This domain is not added in Firebase (Authentication → Settings → Authorized domains).'],
+  'c.stillWaiting': ['Väntar fortfarande på godkännande.', 'Nadal czeka na zatwierdzenie.', 'Still awaiting approval.'],
+  'c.loading': ['Laddar…', 'Ładowanie…', 'Loading…'],
+  'c.listFail': ['Kunde inte hämta listan.', 'Nie udało się pobrać listy.', 'Could not load the list.'],
+  'c.noProjects': ['Du har inga projekt i molnet än.', 'Nie masz jeszcze projektów w chmurze.', 'You have no projects in the cloud yet.'],
+  'c.yours': ['Ditt', 'Twój', 'Yours'],
+  'c.sharedBy': ['Delat av: {e}', 'Udostępnił: {e}', 'Shared by: {e}'],
+  'c.people': ['{n} personer', '{n} osoby', '{n} people'],
+  'c.open': ['öppet', 'otwarty', 'open'],
+  'c.confirmDel': ['Ta bort projektet ”{n}” från molnet? Det går inte att ångra.', 'Usunąć projekt „{n}” z chmury? Tego nie da się cofnąć.', 'Delete project “{n}” from the cloud? This cannot be undone.'],
+  'c.owner': ['ägare', 'właściciel', 'owner'],
+  'c.canEdit': ['kan redigera', 'może edytować', 'can edit'],
+  'c.needApproval': ['Personen måste också godkännas av administratören.', 'Ta osoba musi też zostać zatwierdzona przez administratora.', 'This person must also be approved by the administrator.'],
+  'c.addFail': ['Kunde inte lägga till personen.', 'Nie udało się dodać tej osoby.', 'Could not add this person.'],
+  'c.nobodyWaits': ['Ingen väntar.', 'Nikt nie czeka.', 'Nobody is waiting.'],
+  'c.onlyYou': ['Än så länge bara du (administratör).', 'Na razie tylko Ty (administrator).', 'Only you so far (administrator).'],
+  'c.confirmRevoke': ['Ta bort åtkomsten för {e}?', 'Odebrać dostęp dla {e}?', 'Revoke access for {e}?'],
+  'c.approveFail': ['Kunde inte godkänna.', 'Nie udało się zatwierdzić.', 'Could not approve.'],
+  'c.loggedAs': ['Inloggad som {e}', 'Zalogowano jako {e}', 'Signed in as {e}'],
+
+  // dialogs
+  'd.projects': ['Mina projekt', 'Moje projekty', 'My projects'],
+  'd.newEmpty': ['Nytt tomt', 'Nowy pusty', 'New empty'],
+  'd.newStarter': ['Nytt: exempelhus', 'Nowy: dom z rzutu', 'New: example house'],
+  'd.upload': ['Kopiera aktuellt projekt', 'Kopiuj bieżący projekt', 'Copy current project'],
+  'd.share': ['Dela projektet', 'Udostępnij projekt', 'Share project'],
+  'd.shareNote': ['Personerna i listan ser och redigerar projektet när de loggar in med Google-kontot för adressen. Ändringar syns direkt hos alla.', 'Osoby z tej listy widzą i edytują projekt po zalogowaniu kontem Google na podany adres. Zmiany widać u wszystkich na bieżąco.', 'People on this list can see and edit the project after signing in with that Google account. Changes appear for everyone live.'],
+  'd.emailPh': ['e-postadress (Google)', 'adres e-mail (Google)', 'e-mail address (Google)'],
+  'd.users': ['Användare', 'Użytkownicy', 'Users'],
+  'd.usersNote': ['Bara personer som du har godkänt kan använda appen.', 'Tylko osoby zatwierdzone przez Ciebie mogą korzystać z aplikacji.', 'Only people you have approved can use the app.'],
+  'd.waiting': ['Väntar på godkännande', 'Czekają na zatwierdzenie', 'Awaiting approval'],
+  'd.approved': ['Godkända', 'Zatwierdzeni', 'Approved'],
+  'd.addEmailPh': ['lägg till e-postadress (Google)', 'dodaj adres e-mail (Google)', 'add e-mail address (Google)'],
+
+  // login screen
+  'g.h1': ['Planera ditt hus och din tomt', 'Zaprojektuj swój dom i działkę', 'Design your house and plot'],
+  'g.lead': ['Rita planen i 2D och se direkt en 3D-modell bredvid, som du kan promenera i som i ett riktigt hus.', 'Rysujesz plan w 2D, a obok od razu widzisz model 3D, po którym możesz przejść się jak po prawdziwym domu.', 'Draw the plan in 2D and see a 3D model right next to it, which you can walk through like a real house.'],
+  'g.f1': ['Väggar, fönster, dörrar', 'Ściany, okna, drzwi', 'Walls, windows, doors'],
+  'g.f1s': ['Mått på centimetern, inskrivna med tangentbordet', 'Wymiary co do centymetra, wpisywane z klawiatury', 'Measurements to the centimetre, typed on the keyboard'],
+  'g.f2': ['Möbler, trädgård, pool, garage', 'Meble, ogród, basen, garaż', 'Furniture, garden, pool, garage'],
+  'g.f2s': ['Över 40 färdiga objekt och ytor: altan, gräsmatta, uppfart', 'Ponad 40 gotowych obiektów i strefy: taras, trawnik, podjazd', 'Over 40 ready-made objects and areas: terrace, lawn, driveway'],
+  'g.f3': ['Projekt i molnet', 'Projekty w chmurze', 'Projects in the cloud'],
+  'g.f3s': ['På alla enheter, samarbete i realtid', 'Na każdym urządzeniu, wspólna praca na żywo', 'On every device, live collaboration'],
+  'g.login': ['Logga in med Google', 'Zaloguj przez Google', 'Sign in with Google'],
+  'g.note': ['Åtkomst ges av administratören. Efter första inloggningen väntar kontot på godkännande.', 'Dostęp przyznaje administrator. Po pierwszym zalogowaniu konto czeka na zatwierdzenie.', 'Access is granted by the administrator. After your first sign-in the account awaits approval.'],
+  'g.waitH': ['Väntar på godkännande', 'Czekasz na zatwierdzenie', 'Awaiting approval'],
+  'g.waitP': ['Kontot {e} har anmälts. När administratören godkänner det kommer du in i dina projekt.', 'Konto {e} zostało zgłoszone. Gdy administrator je zatwierdzi, wejdziesz do swoich projektów.', 'The account {e} has been submitted. Once the administrator approves it, you will get to your projects.'],
+  'g.check': ['Kontrollera igen', 'Sprawdź ponownie', 'Check again'],
+  'g.offH': ['Ingen anslutning', 'Brak połączenia', 'No connection'],
+  'g.offP': ['Kunde inte ansluta till servern. Kontrollera internet och försök igen.', 'Nie udało się połączyć z serwerem. Sprawdź internet i spróbuj ponownie.', 'Could not connect to the server. Check your internet and try again.'],
+  'g.art': ['Illustration av ett hus med trädgård, pool och garage', 'Ilustracja domu z ogrodem, basenem i garażem', 'Illustration of a house with garden, pool and garage'],
+
+  // starter project
+  's.myHouse': ['Mitt hus', 'Mój dom', 'My house'],
+  's.newProject': ['Nytt projekt', 'Nowy projekt', 'New project'],
+  's.living': ['Vardagsrum med kök', 'Salon z kuchnią', 'Living room with kitchen'],
+  's.bedroom': ['Sovrum', 'Sypialnia', 'Bedroom'],
+  's.bath': ['Badrum', 'Łazienka', 'Bathroom'],
+  's.wc': ['WC / dusch', 'WC / prysznic', 'WC / shower'],
+  's.utility': ['Grovkök', 'Gospodarcze', 'Utility room'],
+  's.room': ['Rum', 'Pokój', 'Room'],
+  's.plot': ['Tomt (exempel)', 'Działka (przykład)', 'Plot (example)'],
+  's.terrace': ['Altan', 'Taras', 'Terrace'],
+  's.path': ['Gång', 'Ścieżka', 'Path'],
+  's.driveway': ['Uppfart', 'Podjazd', 'Driveway'],
+};
+
+const IDX = { sv: 0, pl: 1, en: 2 };
+let lang = 'sv';
+try { const s = localStorage.getItem(LS); if (s && s in IDX) lang = s; } catch { /* ignore */ }
+
+export const getLang = () => lang;
+export const locale = () => LOCALE[lang];
+export function t(key, params) {
+  const row = D[key];
+  let s = row ? (row[IDX[lang]] ?? row[0]) : key;
+  if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, v);
+  return s;
+}
+// numbers with the language's decimal separator
+export function num(x, digits = 2) {
+  const s = (Math.round(x * 10 ** digits) / 10 ** digits).toFixed(digits);
+  return lang === 'en' ? s : s.replace('.', ',');
+}
+export const numShort = (x) => { const s = String(+(+x).toFixed(2)); return lang === 'en' ? s : s.replace('.', ','); };
+
+const listeners = new Set();
+export const onLang = (fn) => listeners.add(fn);
+export function setLang(l) {
+  if (!(l in IDX) || l === lang) return;
+  lang = l;
+  try { localStorage.setItem(LS, l); } catch { /* ignore */ }
+  applyStatic();
+  for (const fn of listeners) fn(l);
+}
+// static HTML: data-i18n (text), data-i18n-title, data-i18n-ph (placeholder), data-i18n-aria
+export function applyStatic(root = document) {
+  document.documentElement.lang = lang;
+  document.title = t('app.title');
+  for (const e of root.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of root.querySelectorAll('[data-i18n-title]')) e.title = t(e.dataset.i18nTitle);
+  for (const e of root.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
+  for (const e of root.querySelectorAll('[data-i18n-aria]')) e.setAttribute('aria-label', t(e.dataset.i18nAria));
+  for (const s of root.querySelectorAll('select.langsel')) s.value = lang;
+}

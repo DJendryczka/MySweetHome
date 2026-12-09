@@ -1,5 +1,6 @@
 // 2D plan editor on a canvas: draw walls, fences, zones; place doors, windows and items; select, move, edit.
 import { CATALOG_BY, ZONE_TYPES, WALL_KINDS } from './catalog.js';
+import { t as tr, num, numShort } from './i18n.js';
 
 // rounded-rectangle / oval path centred on 0,0 (pixels)
 function poolPath(c, w, d, shape, r) {
@@ -101,17 +102,10 @@ export class Editor2D {
   }
   status() {
     const m = this.mouse, t = this.tool;
-    const hints = {
-      select: 'Kliknij, żeby zaznaczyć · przeciągnij, żeby przesunąć · przeciągnij puste miejsce, żeby przesunąć widok',
-      wall: 'Klikaj kolejne narożniki · wpisz liczbę + Enter = długość w metrach · Shift = dowolny kąt · Esc / podwójny klik = koniec',
-      zone: 'Klikaj wierzchołki · kliknij pierwszy punkt, Enter lub podwójny klik, żeby zamknąć · Esc = anuluj',
-      opening: 'Kliknij na ścianę, żeby wstawić · Esc = koniec',
-      item: 'Kliknij na planie, żeby postawić',
-    };
     const key = t === 'fence' || t === 'hedge' ? 'wall' : ['door', 'window', 'slide'].includes(t) ? 'opening' : t;
-    let s = hints[key] || '';
-    if (this.typed) s = `Długość: ${this.typed} m — Enter, żeby zatwierdzić`;
-    this.onStatus(s, `x ${m.x.toFixed(2)}  y ${m.y.toFixed(2)} m`);
+    let s = ['select', 'wall', 'zone', 'opening', 'item'].includes(key) ? tr('h.' + key) : '';
+    if (this.typed) s = tr('h.typed', { v: this.typed });
+    this.onStatus(s, `x ${num(m.x)}  y ${num(m.y)} m`);
   }
 
   snap(p, from = null, free = false, exclude = null) {
@@ -483,7 +477,7 @@ export class Editor2D {
       const xs = z.points.map((q) => q[0]), ys = z.points.map((q) => q[1]);
       const zw = (Math.max(...xs) - Math.min(...xs)) * this.scale;
       const ct = z.type === 'plot' ? { x: Math.min(...xs), y: Math.min(...ys) } : polyCentroid(z.points);
-      const area = polyArea(z.points).toFixed(2).replace('.', ',') + ' m²';
+      const area = num(polyArea(z.points)) + ' m²';
       const lines = z.name ? [z.name, area] : [area];
       c.font = '600 12px Inter, system-ui, sans-serif';
       const fitTxt = (t) => { while (t.length > 3 && c.measureText(t).width > zw - 14) t = t.slice(0, -2) + '…'; return t; };
@@ -544,7 +538,7 @@ export class Editor2D {
         for (const p of pts) this.handle(p.x, p.y);
         if (pts.length > 1) {
           const tmp = [...pts.map((p) => [p.x, p.y]), [q.x, q.y]];
-          this.onStatus(`Powierzchnia: ${polyArea(tmp).toFixed(2).replace('.', ',')} m² — kliknij pierwszy punkt, żeby zamknąć`, `x ${m.x.toFixed(2)}  y ${m.y.toFixed(2)} m`);
+          this.onStatus(tr('h.area', { v: num(polyArea(tmp)) }), `x ${num(m.x)}  y ${num(m.y)} m`);
         }
       }
       this.cross(q);
@@ -568,7 +562,7 @@ export class Editor2D {
     c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(10, by - 16, sb * this.scale + 50, 22);
     c.strokeStyle = '#1b1f23'; c.lineWidth = 2; c.beginPath(); c.moveTo(16, by); c.lineTo(16 + sb * this.scale, by); c.stroke();
     c.fillStyle = '#1b1f23'; c.font = '12px Inter, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText(`${String(sb).replace('.', ',')} m`, 22 + sb * this.scale, by - 4);
+    c.fillText(`${numShort(sb)} m`, 22 + sb * this.scale, by - 4);
   }
 
   // dimension lines between the house and a selected rectangular zone
@@ -594,7 +588,7 @@ export class Editor2D {
       const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
       for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
       c.stroke();
-      const txt = (neg ? '−' : '') + L.toFixed(2).replace('.', ',') + ' m';
+      const txt = (neg ? '−' : '') + num(L) + ' m';
       c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = c.measureText(txt).width + 10;
       c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
@@ -632,7 +626,7 @@ export class Editor2D {
       const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
       for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
       c.stroke();
-      const txt = (neg ? '−' : '') + L.toFixed(2).replace('.', ',') + ' m';
+      const txt = (neg ? '−' : '') + num(L) + ' m';
       c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = c.measureText(txt).width + 10;
       c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
@@ -656,7 +650,7 @@ export class Editor2D {
     if (L < 0.01) return;
     const nx = -(y2 - y1) / L, ny = (x2 - x1) / L, off = t / 2 + 16 / this.scale;
     const X = this.sx((x1 + x2) / 2 + nx * off), Y = this.sy((y1 + y2) / 2 + ny * off);
-    const txt = L.toFixed(2).replace('.', ',') + ' m';
+    const txt = num(L) + ' m';
     c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const w = c.measureText(txt).width + 10;
     c.fillStyle = ACC; c.beginPath(); c.roundRect(X - w / 2, Y - 10, w, 20, 5); c.fill();
@@ -730,7 +724,7 @@ export class Editor2D {
       c.restore();
       if (this.scale > 12) {
         c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
-        c.fillText(`Basen ${String(+it.w.toFixed(2)).replace('.', ',')} × ${String(+it.d.toFixed(2)).replace('.', ',')} m`, X, Y);
+        c.fillText(tr('pool.label', { w: numShort(it.w), d: numShort(it.d) }), X, Y);
       }
       return;
     }

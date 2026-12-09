@@ -2,6 +2,7 @@
 // Every item is built in local coordinates: centered on x/z, standing on y=0,
 // width along x (w), depth along z (d), height (h). The "back" of an item is at -z.
 import * as THREE from 'three';
+import { t } from './i18n.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -380,3 +381,16 @@ export const OPENING_TYPES = {
   door: { name: 'Drzwi', w: 0.9, h: 2.1, sill: 0 },
   slide: { name: 'Drzwi przesuwne / tarasowe', w: 2.4, h: 2.2, sill: 0 },
 };
+
+// ---------- translated names (read at use time, so switching language updates everything) ----------
+const named = (obj, prefix, keyOf = (k) => k) => {
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === 'object') Object.defineProperty(v, 'name', { get: () => t(prefix + keyOf(k, v)), configurable: true, enumerable: true });
+  }
+};
+for (const c of CATALOG) Object.defineProperty(c, 'name', { get: () => t('item.' + c.type), configurable: true, enumerable: true });
+named(ZONE_TYPES, 'zone.');
+named(WALL_KINDS, 'wall.');
+named(OPENING_TYPES, 'open.');
+for (const k of Object.keys(POOL_SHAPES)) Object.defineProperty(POOL_SHAPES, k, { get: () => t('shape.' + k), enumerable: true, configurable: true });
+for (const k of Object.keys(ROOF_TYPES)) Object.defineProperty(ROOF_TYPES, k, { get: () => t('roof.' + k), enumerable: true, configurable: true });

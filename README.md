@@ -1,6 +1,6 @@
 # MySweetHome
 
-Edytor domu i działki w przeglądarce. Rysujesz w 2D, a obok od razu widzisz model 3D.
+Edytor domu i działki w przeglądarce. Rysujesz w 2D, a obok od razu widzisz model 3D. Języki: svenska (domyślny), polski, English (`src/i18n.js`).
 
 ## Co potrafi
 

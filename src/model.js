@@ -1,6 +1,7 @@
 // Project data model, geometry helpers, undo/redo store and the starter project.
 // Units: metres. Plan coordinates: x to the right, y downwards (y becomes z in 3D).
 import { CATALOG_BY, WALL_KINDS, OPENING_TYPES } from './catalog.js';
+import { t } from './i18n.js';
 
 let seq = 0;
 export const newId = (p) => p + Date.now().toString(36) + (seq++).toString(36);
@@ -123,7 +124,7 @@ export function makeZone(type, points, name = '') {
 }
 
 export function emptyProject() {
-  return { app: 'MySweetHome', version: 1, name: 'Nowy projekt', settings: { wallHeight: 2.5 }, walls: [], openings: [], items: [], zones: [] };
+  return { app: 'MySweetHome', version: 1, name: t('s.newProject'), settings: { wallHeight: 2.5 }, walls: [], openings: [], items: [], zones: [] };
 }
 
 export function normalize(p) {
@@ -221,7 +222,7 @@ const my = (py) => +((py - 25) * SY).toFixed(3);
 
 export function starterProject() {
   const p = emptyProject();
-  p.name = 'Mój dom';
+  p.name = t('s.myHouse');
   const W = (x1, y1, x2, y2, t, ops = []) => {
     const w = makeWall(mx(x1), my(y1), mx(x2), my(y2), 'wall', t);
     p.walls.push(w);
@@ -289,19 +290,19 @@ export function starterProject() {
 
   // floors
   const Zp = (type, name, pts) => p.zones.push(makeZone(type, pts.map(([x, y]) => [mx(x), my(y)]), name));
-  Zp('room', 'Salon z kuchnią', [[72, 50], [421, 50], [421, 343], [607, 343], [607, 717], [72, 717]]);
-  Zp('room', 'Sypialnia', [[433, 50], [703, 50], [703, 331], [433, 331]]);
-  Zp('tile', 'Łazienka', [[715, 50], [925, 50], [925, 331], [715, 331]]);
-  Zp('tile', 'WC / prysznic', [[619, 343], [790, 343], [790, 506], [619, 506]]);
-  Zp('tile', 'Gospodarcze', [[802, 343], [925, 343], [925, 506], [802, 506]]);
-  Zp('room', 'Pokój', [[619, 518], [925, 518], [925, 717], [619, 717]]);
+  Zp('room', t('s.living'), [[72, 50], [421, 50], [421, 343], [607, 343], [607, 717], [72, 717]]);
+  Zp('room', t('s.bedroom'), [[433, 50], [703, 50], [703, 331], [433, 331]]);
+  Zp('tile', t('s.bath'), [[715, 50], [925, 50], [925, 331], [715, 331]]);
+  Zp('tile', t('s.wc'), [[619, 343], [790, 343], [790, 506], [619, 506]]);
+  Zp('tile', t('s.utility'), [[802, 343], [925, 343], [925, 506], [802, 506]]);
+  Zp('room', t('s.room'), [[619, 518], [925, 518], [925, 717], [619, 717]]);
 
   // sample yard (not from the plan — just an example to edit)
   const Z = (type, name, pts) => p.zones.push(makeZone(type, pts, name));
-  Z('plot', 'Działka (przykład)', [[-10, -8], [25, -8], [25, 23], [-10, 23]]);
-  Z('deck', 'Taras', [[0.4, 10], [5, 10], [5, 13.2], [0.4, 13.2]]);
-  Z('paving', 'Ścieżka', [[5.9, 10], [7.2, 10], [7.2, 23], [5.9, 23]]);
-  Z('paving', 'Podjazd', [[14, 13], [19, 13], [19, 23], [14, 23]]);
+  Z('plot', t('s.plot'), [[-10, -8], [25, -8], [25, 23], [-10, 23]]);
+  Z('deck', t('s.terrace'), [[0.4, 10], [5, 10], [5, 13.2], [0.4, 13.2]]);
+  Z('paving', t('s.path'), [[5.9, 10], [7.2, 10], [7.2, 23], [5.9, 23]]);
+  Z('paving', t('s.driveway'), [[14, 13], [19, 13], [19, 23], [14, 23]]);
   p.items.push(makeItem('car', 16.5, 18.5, { rot: 0 }));
   p.items.push(makeItem('tree', -6, -4), makeItem('tree', 21, -4, { w: 4, d: 4, h: 7 }), makeItem('tree', -6, 18));
   p.items.push(makeItem('pine', 22, 6), makeItem('pine', 22, 9.5));

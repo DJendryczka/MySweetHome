@@ -4,6 +4,9 @@ import { Editor2D } from './editor2d.js';
 import { View3D } from './view3d.js';
 import { buildLibrary, markTool, Props } from './ui.js';
 import { setupCloud } from './cloudui.js';
+import { t, applyStatic, setLang, onLang } from './i18n.js';
+
+applyStatic();
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,6 +49,18 @@ store.emit('history');
 // ---------- cloud (Firebase) ----------
 const cloud = setupCloud(store, { onLoaded: () => { editor.fit(); view.fit(false); } });
 
+// ---------- language ----------
+for (const sel of document.querySelectorAll('select.langsel')) sel.onchange = (e) => setLang(e.target.value);
+onLang(() => {
+  buildLibrary(lib, editor);
+  markTool(lib, editor.tool, editor.toolArg);
+  props.render();
+  editor.status();
+  editor.draw();
+  view.rebuild();
+  cloud.relang?.();
+});
+
 // ---------- header ----------
 $('pname').addEventListener('input', (e) => { store.p.name = e.target.value; store.change('header'); });
 $('pname').addEventListener('change', () => store.commit('header'));
@@ -84,7 +99,7 @@ $('file').addEventListener('change', async (e) => {
     if (!(await cloud.startProject(data))) store.load(normalize(data));
     editor.fit(); view.fit(false);
   } catch {
-    alert('Nie udało się otworzyć pliku. Czy to na pewno projekt MySweetHome (.json)?');
+    alert(t('file.bad'));
   }
 });
 

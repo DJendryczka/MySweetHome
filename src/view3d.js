@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { num } from './i18n.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS } from './catalog.js';
 import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly } from './model.js';
 
@@ -187,7 +188,7 @@ export class View3D {
         el.textContent = z.name;
         if (z.type === 'room' || z.type === 'tile') {
           const s = document.createElement('small');
-          s.textContent = polyArea(z.points).toFixed(2).replace('.', ',') + ' m²';
+          s.textContent = num(polyArea(z.points)) + ' m²';
           el.appendChild(s);
         }
         const o = new CSS2DObject(el);

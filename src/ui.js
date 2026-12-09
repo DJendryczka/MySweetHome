@@ -1,5 +1,6 @@
 // Left library panel + right properties panel.
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES } from './catalog.js';
+import { t, num } from './i18n.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -15,28 +16,26 @@ const el = (tag, attrs = {}, ...kids) => {
 const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
 // ---------- library ----------
-const TOOLS = [
-  ['select', 'Zaznacz', 'V'], ['wall', 'Ściana', 'W'], ['door', 'Drzwi', 'D'], ['window', 'Okno', 'O'],
-  ['slide', 'Drzwi tarasowe', ''], ['fence', 'Ogrodzenie', 'F'], ['hedge', 'Żywopłot', ''],
-];
+const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['hedge', '']];
 
 export function buildLibrary(host, editor) {
   host.innerHTML = '';
   const toolBox = el('div', { class: 'tools' });
-  for (const [t, name, key] of TOOLS) {
-    toolBox.append(el('button', { class: 'tool', 'data-tool': t, title: key ? `${name} (${key})` : name, onclick: () => editor.setTool(t) },
+  for (const [tool, key] of TOOLS) {
+    const name = t('tool.' + tool);
+    toolBox.append(el('button', { class: 'tool', 'data-tool': tool, title: key ? `${name} (${key})` : name, onclick: () => editor.setTool(tool) },
       name, key ? el('kbd', {}, key) : null));
   }
-  host.append(el('h3', {}, 'Narzędzia'), toolBox);
+  host.append(el('h3', {}, t('lib.tools')), toolBox);
 
   const zones = el('div', { class: 'chips' });
-  for (const [t, d] of Object.entries(ZONE_TYPES)) {
-    zones.append(el('button', { class: 'chip', 'data-tool': 'zone', 'data-arg': t, onclick: () => editor.setTool('zone', t) },
+  for (const [zt, d] of Object.entries(ZONE_TYPES)) {
+    zones.append(el('button', { class: 'chip', 'data-tool': 'zone', 'data-arg': zt, onclick: () => editor.setTool('zone', zt) },
       el('i', { style: `background:${d.color}` }), d.name));
   }
-  host.append(el('h3', {}, 'Strefy i podłogi'), el('p', { class: 'note' }, 'Rysujesz wielokąt: pokój, trawnik, taras, podjazd…'), zones);
+  host.append(el('h3', {}, t('lib.zones')), el('p', { class: 'note' }, t('lib.zonesNote')), zones);
 
-  for (const [cat, title] of [['in', 'Meble i wyposażenie'], ['out', 'Ogród i podwórko']]) {
+  for (const [cat, title] of [['in', t('lib.in')], ['out', t('lib.out')]]) {
     const grid = el('div', { class: 'lib' });
     for (const d of CATALOG.filter((c) => c.cat === cat)) {
       grid.append(el('button', { class: 'libitem', 'data-tool': 'item', 'data-arg': d.type, onclick: () => editor.setTool('item', d.type) },
@@ -44,7 +43,7 @@ export function buildLibrary(host, editor) {
     }
     if (cat === 'out') {
       grid.append(el('button', { class: 'libitem', 'data-tool': 'zone', 'data-arg': 'deck', onclick: () => editor.setTool('zone', 'deck') },
-        el('i', { style: `background:${ZONE_TYPES.deck.color}` }), 'Taras (rysuj narożniki)'));
+        el('i', { style: `background:${ZONE_TYPES.deck.color}` }), t('lib.deck')));
     }
     host.append(el('h3', {}, title), grid);
   }
@@ -86,7 +85,7 @@ export class Props {
     inp.addEventListener('input', () => { set(inp.value); this.live(); });
     inp.addEventListener('change', () => this.done());
     return el('label', { class: 'field wide' }, el('span', {}, label),
-      el('div', { class: 'row' }, inp, reset ? el('button', { class: 'btn sm', type: 'button', onclick: () => { reset(); this.done(); this.render(); } }, 'Domyślny') : null));
+      el('div', { class: 'row' }, inp, reset ? el('button', { class: 'btn sm', type: 'button', onclick: () => { reset(); this.done(); this.render(); } }, t('btn.default')) : null));
   }
   actions(...btns) { return el('div', { class: 'actions' }, btns); }
   btn(label, fn, cls = '') { return el('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label); }
@@ -117,65 +116,65 @@ export class Props {
     h.innerHTML = '';
     const put = (...n) => h.append(...n.filter(Boolean));
     if (!o) return this.renderProject();
-    const del = this.btn('Usuń', () => this.remove(), 'danger');
-    const dup = this.btn('Duplikuj', () => this.duplicate());
+    const del = this.btn(t('btn.delete'), () => this.remove(), 'danger');
+    const dup = this.btn(t('btn.duplicate'), () => this.duplicate());
 
     if (sel.kind === 'item') {
       const d = CATALOG_BY[o.type] || { name: o.type };
       const pool = o.type === 'pool', garage = o.type === 'garage';
       put(el('h2', {}, d.name),
-        pool ? this.select('Kształt', o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
-        garage ? this.select('Dach', o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
+        pool ? this.select(t('p.shape'), o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
+        garage ? this.select(t('p.roof'), o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
         el('div', { class: 'grid2' },
-          this.num(pool ? 'Szerokość wody' : 'Szerokość', o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
-          this.num(pool ? 'Długość wody' : 'Głębokość', o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
-          this.num(pool ? 'Głębokość' : garage ? 'Wysokość ścian' : 'Wysokość', o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
-          pool ? this.num('Obrzeże', (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
-            : garage ? this.num('Szerokość bramy', o.gateW ?? 2.5, (v) => (o.gateW = Math.max(0.6, v)), { step: 0.1, min: 0.6 })
-            : this.num('Nad podłogą', o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
-          garage && o.roof !== 'flat' ? this.num('Wysokość dachu', o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
-          pool && o.shape === 'rounded' ? this.num('Promień narożnika', o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
-          this.num('Obrót', o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
+          this.num(pool ? t('p.waterW') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
+          this.num(pool ? t('p.waterL') : t('p.depth'), o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
+          this.num(pool ? t('p.poolDepth') : garage ? t('p.wallH') : t('p.height'), o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
+          pool ? this.num(t('p.edge'), (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
+            : garage ? this.num(t('p.gateW'), o.gateW ?? 2.5, (v) => (o.gateW = Math.max(0.6, v)), { step: 0.1, min: 0.6 })
+            : this.num(t('p.elev'), o.elev || 0, (v) => (o.elev = Math.max(0, v)), { min: 0 }),
+          garage && o.roof !== 'flat' ? this.num(t('p.roofH'), o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
+          pool && o.shape === 'rounded' ? this.num(t('p.radius'), o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
+          this.num(t('p.rot'), o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
         this.actions(
           this.btn('↺ 90°', () => { o.rot = (o.rot + 270) % 360; this.done(); this.render(); }),
           this.btn('↻ 90°', () => { o.rot = (o.rot + 90) % 360; this.done(); this.render(); })),
         d.cat === 'out' ? this.itemHouseDist(o) : null,
         el('div', { class: 'grid2' }, this.num('X', o.x, (v) => (o.x = v)), this.num('Y', o.y, (v) => (o.y = v))),
-        this.color(pool ? 'Kolor wody' : garage ? 'Kolor ścian' : 'Kolor', o.color, (v) => (o.color = v), () => (o.color = d.color)),
-        garage ? this.color('Kolor dachu', o.roofColor, (v) => (o.roofColor = v), () => (o.roofColor = d.props.roofColor)) : null,
+        this.color(pool ? t('p.waterColor') : garage ? t('p.wallColor') : t('p.color'), o.color, (v) => (o.color = v), () => (o.color = d.color)),
+        garage ? this.color(t('p.roofColor'), o.roofColor, (v) => (o.roofColor = v), () => (o.roofColor = d.props.roofColor)) : null,
         this.actions(dup, del),
-        garage ? el('p', { class: 'note' }, 'Brama jest po stronie zaznaczonej na planie grubą linią. Obróć garaż (R lub przyciski ↺ ↻), żeby brama była od strony podjazdu.')
-        : pool ? el('p', { class: 'note' }, 'Wymiary to lustro wody, obrzeże jest dookoła. Wymiar zewnętrzny = wymiar wody + 2 × obrzeże.')
-          : el('p', { class: 'note' }, 'Gruba krawędź na planie to tył mebla (np. oparcie). Pomarańczowe kółko obraca, R obraca o 90°.'));
+        garage ? el('p', { class: 'note' }, t('p.note.garage'))
+        : pool ? el('p', { class: 'note' }, t('p.note.pool'))
+          : el('p', { class: 'note' }, t('p.note.item')));
     }
 
     if (sel.kind === 'wall') {
       const L = len(o);
       const kindOpts = Object.fromEntries(Object.entries(WALL_KINDS).map(([k, v]) => [k, v.name]));
       put(el('h2', {}, WALL_KINDS[o.kind || 'wall'].name),
-        this.select('Rodzaj', o.kind || 'wall', kindOpts, (v) => { o.kind = v; o.t = WALL_KINDS[v].t; o.h = null; }),
+        this.select(t('p.kind'), o.kind || 'wall', kindOpts, (v) => { o.kind = v; o.t = WALL_KINDS[v].t; o.h = null; }),
         el('div', { class: 'grid2' },
-          this.num('Długość', L, (v) => this.setWallLength(o, v), { min: 0.05 }),
-          this.num('Grubość', o.t * 100, (v) => (o.t = Math.max(1, v) / 100), { step: 1, unit: 'cm', digits: 1 }),
-          this.num('Wysokość', o.h ?? (WALL_KINDS[o.kind || 'wall'].h ?? s.p.settings.wallHeight), (v) => (o.h = Math.max(0.1, v)), { min: 0.1 }),
-          this.num('Kąt', ((Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180) / Math.PI + 360) % 360, (v) => this.setWallAngle(o, v), { step: 15, unit: '°', digits: 1 })),
-        el('p', { class: 'note' }, 'Przeciągnij kwadraciki na końcach, żeby zmienić kształt. Połączone ściany przesuwają się razem.'),
-        this.actions(this.btn('Odwróć kierunek', () => { [o.x1, o.y1, o.x2, o.y2] = [o.x2, o.y2, o.x1, o.y1]; for (const op of s.p.openings) if (op.wallId === o.id) { op.offset = L - op.offset; op.swing ^= 1; op.hinge ^= 1; } this.done(); this.render(); }), dup, del));
+          this.num(t('p.length'), L, (v) => this.setWallLength(o, v), { min: 0.05 }),
+          this.num(t('p.thick'), o.t * 100, (v) => (o.t = Math.max(1, v) / 100), { step: 1, unit: 'cm', digits: 1 }),
+          this.num(t('p.height'), o.h ?? (WALL_KINDS[o.kind || 'wall'].h ?? s.p.settings.wallHeight), (v) => (o.h = Math.max(0.1, v)), { min: 0.1 }),
+          this.num(t('p.angle'), ((Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180) / Math.PI + 360) % 360, (v) => this.setWallAngle(o, v), { step: 15, unit: '°', digits: 1 })),
+        el('p', { class: 'note' }, t('p.note.wall')),
+        this.actions(this.btn(t('p.reverse'), () => { [o.x1, o.y1, o.x2, o.y2] = [o.x2, o.y2, o.x1, o.y1]; for (const op of s.p.openings) if (op.wallId === o.id) { op.offset = L - op.offset; op.swing ^= 1; op.hinge ^= 1; } this.done(); this.render(); }), dup, del));
     }
 
     if (sel.kind === 'opening') {
       const w = s.p.walls.find((w) => w.id === o.wallId), L = len(w);
       const typeOpts = Object.fromEntries(Object.entries(OPENING_TYPES).map(([k, v]) => [k, v.name]));
       put(el('h2', {}, OPENING_TYPES[o.type].name),
-        this.select('Typ', o.type, typeOpts, (v) => { const d = OPENING_TYPES[v]; Object.assign(o, { type: v, h: d.h, sill: d.sill }); }),
+        this.select(t('p.type'), o.type, typeOpts, (v) => { const d = OPENING_TYPES[v]; Object.assign(o, { type: v, h: d.h, sill: d.sill }); }),
         el('div', { class: 'grid2' },
-          this.num('Szerokość', o.w, (v) => { o.w = Math.max(0.2, Math.min(L, v)); o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, o.offset)); }, { min: 0.2 }),
-          this.num('Wysokość', o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
-          o.type === 'window' ? this.num('Parapet', o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
-          this.num('Od początku ściany', o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
+          this.num(t('p.width'), o.w, (v) => { o.w = Math.max(0.2, Math.min(L, v)); o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, o.offset)); }, { min: 0.2 }),
+          this.num(t('p.height'), o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
+          o.type === 'window' ? this.num(t('p.sill'), o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
+          this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
         o.type === 'door' ? this.actions(
-          this.btn('Otwieranie na drugą stronę', () => { o.swing ^= 1; this.done(); }),
-          this.btn('Zawias z drugiej strony', () => { o.hinge ^= 1; this.done(); })) : null,
+          this.btn(t('p.swing'), () => { o.swing ^= 1; this.done(); }),
+          this.btn(t('p.hinge'), () => { o.hinge ^= 1; this.done(); })) : null,
         this.actions(dup, del));
     }
 
@@ -183,11 +182,11 @@ export class Props {
       const def = ZONE_TYPES[o.type] || ZONE_TYPES.room;
       const typeOpts = Object.fromEntries(Object.entries(ZONE_TYPES).map(([k, v]) => [k, v.name]));
       put(el('h2', {}, o.name || def.name),
-        this.text('Nazwa', o.name, (v) => (o.name = v)),
-        this.select('Rodzaj', o.type, typeOpts, (v) => (o.type = v)),
-        this.color('Kolor', o.color || def.color, (v) => (o.color = v), () => (o.color = null)),
+        this.text(t('p.name'), o.name, (v) => (o.name = v)),
+        this.select(t('p.kind'), o.type, typeOpts, (v) => (o.type = v)),
+        this.color(t('p.color'), o.color || def.color, (v) => (o.color = v), () => (o.color = null)),
         this.zoneDims(o),
-        o.type === 'water' ? this.actions(this.btn('Zamień na basen (z zaokrągleniem i obrzeżem)', () => {
+        o.type === 'water' ? this.actions(this.btn(t('p.toPool'), () => {
           const b = polyBounds(o.points), e = 0.3;
           const it = makeItem('pool', +((b.x0 + b.x1) / 2).toFixed(3), +((b.y0 + b.y1) / 2).toFixed(3),
             { w: +Math.max(1, b.x1 - b.x0 - 2 * e).toFixed(2), d: +Math.max(1, b.y1 - b.y0 - 2 * e).toFixed(2) });
@@ -196,9 +195,9 @@ export class Props {
           this.store.sel = { kind: 'item', id: it.id };
           this.done(); this.store.emit('select');
         }, 'primary')) : null,
-        el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia'), el('b', { id: 'zoneArea' }, polyArea(o.points).toFixed(2).replace('.', ',') + ' m²')),
-        el('div', { class: 'stat' }, el('span', {}, 'Wierzchołki'), el('b', {}, String(o.points.length))),
-        el('p', { class: 'note' }, 'Przeciągnij narożnik, żeby zmienić rozmiar (prostokąt zostaje prostokątem, Shift = dowolny kształt). Przeciągnij środek, żeby przesunąć całą strefę.'),
+        el('div', { class: 'stat' }, el('span', {}, t('p.area')), el('b', { id: 'zoneArea' }, num(polyArea(o.points)) + ' m²')),
+        el('div', { class: 'stat' }, el('span', {}, t('p.vertices')), el('b', {}, String(o.points.length))),
+        el('p', { class: 'note' }, t('p.note.zone')),
         this.actions(dup, del));
     }
   }
@@ -207,8 +206,8 @@ export class Props {
   zoneDims(o) {
     const box = el('div', { class: 'dims' });
     if (!isRect(o.points)) {
-      box.append(el('p', { class: 'note' }, 'Ta strefa nie jest prostokątem, więc wymiarów nie da się wpisać. Możesz ją zamienić na prostokąt, który ją obejmuje.'),
-        this.actions(this.btn('Zamień na prostokąt', () => { o.points = rectPts(polyBounds(o.points)); this.done(); this.render(); })));
+      box.append(el('p', { class: 'note' }, t('p.notRect')),
+        this.actions(this.btn(t('p.toRect'), () => { o.points = rectPts(polyBounds(o.points)); this.done(); this.render(); })));
       return box;
     }
     const b = polyBounds(o.points), hb = houseBounds(this.store.p);
@@ -219,7 +218,7 @@ export class Props {
       o.points = rectPts(b);
       for (const f of fields) if (f.inp !== src && document.activeElement !== f.inp) f.inp.value = (Math.round(f.get() * 100) / 100).toString();
       const a = document.getElementById('zoneArea');
-      if (a) a.textContent = polyArea(o.points).toFixed(2).replace('.', ',') + ' m²';
+      if (a) a.textContent = num(polyArea(o.points)) + ' m²';
       this.live();
     };
     const f = (label, get, set) => {
@@ -229,35 +228,35 @@ export class Props {
       fields.push({ inp, get });
       return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, el('em', {}, 'm')));
     };
-    box.append(el('h3', {}, 'Wymiary'), el('div', { class: 'grid2' },
-      f('Szerokość (←→)', () => b.x1 - b.x0, (v) => (b.x1 = b.x0 + Math.max(0.1, v))),
-      f('Długość (↑↓)', () => b.y1 - b.y0, (v) => (b.y1 = b.y0 + Math.max(0.1, v)))));
+    box.append(el('h3', {}, t('p.dims')), el('div', { class: 'grid2' },
+      f(t('p.dimW'), () => b.x1 - b.x0, (v) => (b.x1 = b.x0 + Math.max(0.1, v))),
+      f(t('p.dimL'), () => b.y1 - b.y0, (v) => (b.y1 = b.y0 + Math.max(0.1, v)))));
     if (hb && !encloses(b, hb)) {
       this.afterMove = () => { const nb = polyBounds(o.points); Object.assign(b, nb); };
       box.append(this.gapFields(() => polyBounds(o.points), (dx, dy) => {
         o.points = o.points.map(([x, y]) => [+(x + dx).toFixed(3), +(y + dy).toFixed(3)]);
-      }, ' strefy'));
+      }));
     } else if (hb) {
-      box.append(el('h3', {}, 'Odległość od domu'),
-        el('p', { class: 'note' }, 'Strefa otacza dom. Liczone od zewnętrznej krawędzi ścian do granicy strefy.'),
+      box.append(el('h3', {}, t('p.dist')),
+        el('p', { class: 'note' }, t('p.dist.encl')),
         el('div', { class: 'grid2' },
-          f('Z lewej', () => hb.x0 - b.x0, (v) => (b.x0 = Math.min(hb.x0 - v, b.x1 - 0.1))),
-          f('Z prawej', () => b.x1 - hb.x1, (v) => (b.x1 = Math.max(hb.x1 + v, b.x0 + 0.1))),
-          f('Od góry planu', () => hb.y0 - b.y0, (v) => (b.y0 = Math.min(hb.y0 - v, b.y1 - 0.1))),
-          f('Od dołu planu', () => b.y1 - hb.y1, (v) => (b.y1 = Math.max(hb.y1 + v, b.y0 + 0.1)))));
+          f(t('p.d.left'), () => hb.x0 - b.x0, (v) => (b.x0 = Math.min(hb.x0 - v, b.x1 - 0.1))),
+          f(t('p.d.right'), () => b.x1 - hb.x1, (v) => (b.x1 = Math.max(hb.x1 + v, b.x0 + 0.1))),
+          f(t('p.d.top'), () => hb.y0 - b.y0, (v) => (b.y0 = Math.min(hb.y0 - v, b.y1 - 0.1))),
+          f(t('p.d.bottom'), () => b.y1 - hb.y1, (v) => (b.y1 = Math.max(hb.y1 + v, b.y0 + 0.1)))));
     }
     return box;
   }
 
   // distance between the house and something standing next to it (pool, shed, terrace…)
   // getB() -> current bounds, move(dx, dy) moves the object
-  gapFields(getB, move, extraNote = '') {
+  gapFields(getB, move) {
     const hb = houseBounds(this.store.p);
     if (!hb) return null;
     const box = el('div', { class: 'dims' });
     const [k, g0] = gapSide(hb, getB());
     if (g0 < 0) {
-      box.append(el('h3', {}, 'Odległość od domu'), el('p', { class: 'note' }, 'Nachodzi na dom, więc odległość od domu nie jest liczona.'));
+      box.append(el('h3', {}, t('p.dist')), el('p', { class: 'note' }, t('p.dist.overlap')));
       return box;
     }
     const fields = [];
@@ -276,7 +275,6 @@ export class Props {
       return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, el('em', {}, 'm')));
     };
     const B = getB;
-    const names = { left: 'na lewo od domu', right: 'na prawo od domu', top: 'nad domem (góra planu)', bottom: 'pod domem (dół planu)' };
     const gap = {
       left: [() => hb.x0 - B().x1, (v) => move(hb.x0 - B().x1 - v, 0)],
       right: [() => B().x0 - hb.x1, (v) => move(v - (B().x0 - hb.x1), 0)],
@@ -284,11 +282,11 @@ export class Props {
       bottom: [() => B().y0 - hb.y1, (v) => move(0, v - (B().y0 - hb.y1))],
     }[k];
     const along = k === 'left' || k === 'right'
-      ? f('Od górnej krawędzi domu', () => B().y0 - hb.y0, (v) => move(0, v - (B().y0 - hb.y0)))
-      : f('Od lewej krawędzi domu', () => B().x0 - hb.x0, (v) => move(v - (B().x0 - hb.x0), 0));
-    box.append(el('h3', {}, 'Odległość od domu'),
-      el('p', { class: 'note' }, `Leży ${names[k]}. Liczone od zewnętrznej ściany domu do najbliższej krawędzi${extraNote}.`),
-      el('div', { class: 'grid2' }, f('Odstęp od domu', ...gap), along));
+      ? f(t('p.alongTop'), () => B().y0 - hb.y0, (v) => move(0, v - (B().y0 - hb.y0)))
+      : f(t('p.alongLeft'), () => B().x0 - hb.x0, (v) => move(v - (B().x0 - hb.x0), 0));
+    box.append(el('h3', {}, t('p.dist')),
+      el('p', { class: 'note' }, t('p.dist.note', { side: t('p.side.' + k) })),
+      el('div', { class: 'grid2' }, f(t('p.gap'), ...gap), along));
     return box;
   }
 
@@ -297,8 +295,7 @@ export class Props {
       const kx = this.host.querySelector('[data-k="X"]'), ky = this.host.querySelector('[data-k="Y"]');
       if (kx) kx.value = fmt(o.x); if (ky) ky.value = fmt(o.y);
     };
-    return this.gapFields(() => itemBounds(o), (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); },
-      o.type === 'pool' ? ' obrzeża' : ' obiektu');
+    return this.gapFields(() => itemBounds(o), (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); });
   }
 
   setWallLength(w, L) {
@@ -320,19 +317,19 @@ export class Props {
     const rooms = p.zones.filter((z) => z.type === 'room' || z.type === 'tile');
     const plot = p.zones.filter((z) => z.type === 'plot');
     const put = (...n) => h.append(...n.filter(Boolean));
-    const area = (zs) => zs.reduce((a, z) => a + polyArea(z.points), 0).toFixed(2).replace('.', ',') + ' m²';
-    put(el('h2', {}, 'Projekt'),
-      this.text('Nazwa projektu', p.name, (v) => { p.name = v; document.getElementById('pname').value = v; }),
-      this.num('Domyślna wysokość ścian', p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
-      el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia pomieszczeń'), el('b', {}, area(rooms))),
-      plot.length ? el('div', { class: 'stat' }, el('span', {}, 'Działka'), el('b', {}, area(plot))) : null,
-      el('div', { class: 'stat' }, el('span', {}, 'Ściany / otwory / obiekty'), el('b', {}, `${p.walls.length} / ${p.openings.length} / ${p.items.length}`)),
-      el('h3', {}, 'Skróty klawiszowe'),
+    const area = (zs) => num(zs.reduce((a, z) => a + polyArea(z.points), 0)) + ' m²';
+    put(el('h2', {}, t('p.project')),
+      this.text(t('p.pname'), p.name, (v) => { p.name = v; document.getElementById('pname').value = v; }),
+      this.num(t('p.defWallH'), p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
+      el('div', { class: 'stat' }, el('span', {}, t('p.roomsArea')), el('b', {}, area(rooms))),
+      plot.length ? el('div', { class: 'stat' }, el('span', {}, t('p.plot')), el('b', {}, area(plot))) : null,
+      el('div', { class: 'stat' }, el('span', {}, t('p.counts')), el('b', {}, `${p.walls.length} / ${p.openings.length} / ${p.items.length}`)),
+      el('h3', {}, t('p.keys')),
       el('dl', { class: 'keys' },
-        ...[['V', 'zaznaczanie'], ['W', 'rysuj ściany'], ['D / O', 'drzwi / okno'], ['F', 'ogrodzenie'], ['liczba + Enter', 'długość ściany'],
-          ['Shift', 'dowolny kąt'], ['R', 'obróć o 90°'], ['Strzałki', 'przesuń o 5 cm'], ['Ctrl+D', 'duplikuj'], ['Delete', 'usuń'],
-          ['Ctrl+Z / Ctrl+Y', 'cofnij / ponów'], ['Spacja + mysz', 'przesuwanie widoku'], ['Esc', 'zakończ / odznacz']]
+        ...[['V', t('k.select')], ['W', t('k.wall')], ['D / O', t('k.doorwin')], ['F', t('k.fence')], [t('k.numKey'), t('k.num')],
+          ['Shift', t('k.angle')], ['R', t('k.rot')], [t('k.arrowsKey'), t('k.arrows')], ['Ctrl+D', t('k.dup')], ['Delete', t('k.del')],
+          ['Ctrl+Z / Ctrl+Y', t('k.undo')], [t('k.spaceKey'), t('k.space')], ['Esc', t('k.esc')]]
           .flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
-      el('p', { class: 'note' }, 'Projekt zapisuje się automatycznie w tej przeglądarce. Przycisk Zapisz pobiera plik .json, który możesz potem otworzyć gdzie indziej.'));
+      el('p', { class: 'note' }, t('p.note.project')));
   }
 }
