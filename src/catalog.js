@@ -1,0 +1,321 @@
+// Furniture and yard object library.
+// Every item is built in local coordinates: centered on x/z, standing on y=0,
+// width along x (w), depth along z (d), height (h). The "back" of an item is at -z.
+import * as THREE from 'three';
+
+const cache = new Map();
+export function mat(color, opts = {}) {
+  const key = color + JSON.stringify(opts);
+  if (!cache.has(key)) cache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...opts }));
+  return cache.get(key);
+}
+export const GLASS = new THREE.MeshStandardMaterial({
+  color: 0x9fd0e6, transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false,
+});
+
+function B(g, w, h, d, x, y, z, color) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.005), Math.max(h, 0.005), Math.max(d, 0.005)),
+    typeof color === 'string' ? mat(color) : color);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+function Cyl(g, rt, rb, h, x, y, z, color, seg = 24) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof color === 'string' ? mat(color) : color);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+function legs(g, w, d, h, color, t = 0.04, inset = 0.03) {
+  const xs = w / 2 - inset - t / 2, zs = d / 2 - inset - t / 2;
+  for (const [x, z] of [[-xs, -zs], [xs, -zs], [-xs, zs], [xs, zs]]) B(g, t, h, t, x, 0, z, color);
+}
+
+const CAB = '#ece8df', TOP = '#3a3a3a', DARKWOOD = '#5a3e2a', WHITE = '#f7f7f5';
+
+function seat(g, { w, d, h, color }) {
+  const sh = Math.min(0.42, h * 0.5);
+  B(g, w, sh, d, 0, 0, 0, color);
+  B(g, w, h - sh, 0.18, 0, sh, -d / 2 + 0.09, color);
+  if (w > 0.6) {
+    B(g, 0.14, 0.2, d - 0.18, -w / 2 + 0.07, sh, 0.09, color);
+    B(g, 0.14, 0.2, d - 0.18, w / 2 - 0.07, sh, 0.09, color);
+  }
+}
+function counter(g, { w, d, h, color }) {
+  B(g, w, h - 0.04, d, 0, 0, 0, color);
+  B(g, w + 0.01, 0.04, d + 0.01, 0, h - 0.04, 0, TOP);
+}
+function table(g, { w, d, h, color }) {
+  B(g, w, 0.04, d, 0, h - 0.04, 0, color);
+  legs(g, w, d, h - 0.04, DARKWOOD, 0.05);
+}
+
+export const CATALOG = [
+  // ---- inside ----
+  { type: 'sofa', name: 'Sofa', cat: 'in', w: 2.0, d: 0.9, h: 0.85, color: '#677788', build: seat },
+  { type: 'armchair', name: 'Fotel', cat: 'in', w: 0.85, d: 0.85, h: 0.85, color: '#677788', build: seat },
+  {
+    type: 'bed', name: 'Łóżko podwójne', cat: 'in', w: 1.6, d: 2.0, h: 0.56, color: '#9fb3c8',
+    build(g, { w, d, color }) {
+      B(g, w, 0.4, d, 0, 0, 0, '#c8bfb2');
+      B(g, w - 0.04, 0.14, d - 0.04, 0, 0.4, 0, WHITE);
+      B(g, w, 1.0, 0.08, 0, 0, -d / 2 + 0.04, '#8f7b66');
+      const pw = w > 1.2 ? (w - 0.2) / 2 : w - 0.2;
+      for (const x of (w > 1.2 ? [-(pw / 2 + 0.05), pw / 2 + 0.05] : [0])) B(g, pw, 0.1, 0.4, x, 0.54, -d / 2 + 0.32, '#e6e9ef');
+      B(g, w - 0.02, 0.04, d * 0.62, 0, 0.54, d / 2 - d * 0.31, color);
+    },
+  },
+  {
+    type: 'bed-single', name: 'Łóżko pojedyncze', cat: 'in', w: 0.9, d: 2.0, h: 0.56, color: '#b5c7a3',
+    build(g, it) { CATALOG_BY.bed.build(g, it); },
+  },
+  {
+    type: 'nightstand', name: 'Szafka nocna', cat: 'in', w: 0.45, d: 0.4, h: 0.5, color: '#9a6a45',
+    build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w * 0.7, 0.02, 0.01, 0, h * 0.6, d / 2, DARKWOOD); },
+  },
+  {
+    type: 'wardrobe', name: 'Szafa', cat: 'in', w: 1.2, d: 0.6, h: 2.2, color: '#d9d3c8',
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      const n = Math.max(1, Math.round(w / 0.6));
+      for (let i = 1; i < n; i++) B(g, 0.01, h - 0.1, 0.01, -w / 2 + (w / n) * i, 0.05, d / 2, '#a9a297');
+    },
+  },
+  {
+    type: 'dresser', name: 'Komoda', cat: 'in', w: 1.0, d: 0.45, h: 0.8, color: '#9a6a45',
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      for (let i = 1; i < 3; i++) B(g, w - 0.04, 0.01, 0.01, 0, (h / 3) * i, d / 2, DARKWOOD);
+    },
+  },
+  {
+    type: 'bookshelf', name: 'Regał', cat: 'in', w: 0.8, d: 0.3, h: 2.0, color: '#b08865',
+    build(g, { w, d, h, color }) {
+      B(g, 0.03, h, d, -w / 2 + 0.015, 0, 0, color); B(g, 0.03, h, d, w / 2 - 0.015, 0, 0, color);
+      B(g, w, h, 0.02, 0, 0, -d / 2 + 0.01, color);
+      const n = Math.max(2, Math.round(h / 0.38));
+      for (let i = 0; i <= n; i++) B(g, w, 0.025, d, 0, Math.min(i * (h / n), h - 0.025), 0, color);
+    },
+  },
+  { type: 'table', name: 'Stół', cat: 'in', w: 1.6, d: 0.9, h: 0.75, color: '#9a6a45', build: table },
+  {
+    type: 'chair', name: 'Krzesło', cat: 'in', w: 0.45, d: 0.45, h: 0.9, color: '#9a6a45',
+    build(g, { w, d, h, color }) {
+      B(g, w, 0.04, d, 0, 0.43, 0, color);
+      legs(g, w, d, 0.43, DARKWOOD, 0.035, 0.01);
+      B(g, w, h - 0.47, 0.04, 0, 0.47, -d / 2 + 0.02, color);
+    },
+  },
+  { type: 'desk', name: 'Biurko', cat: 'in', w: 1.2, d: 0.6, h: 0.75, color: '#e0dbd2', build: table },
+  { type: 'coffee-table', name: 'Stolik kawowy', cat: 'in', w: 1.0, d: 0.6, h: 0.44, color: '#9a6a45', build: table },
+  {
+    type: 'tv-bench', name: 'Szafka RTV', cat: 'in', w: 1.6, d: 0.4, h: 0.5, color: '#3d3a36',
+    build(g, { w, d, h, color }) { B(g, w, h - 0.08, d, 0, 0.08, 0, color); legs(g, w, d, 0.08, '#222', 0.03); },
+  },
+  {
+    type: 'tv', name: 'Telewizor', cat: 'in', w: 1.2, d: 0.08, h: 0.7, color: '#111111', elev: 0.6,
+    build(g, { w, d, h, color }) { B(g, w, h, Math.min(d, 0.05), 0, 0, 0, color); },
+  },
+  {
+    type: 'rug', name: 'Dywan', cat: 'in', w: 2.0, d: 1.4, h: 0.01, color: '#b7a68e',
+    build(g, { w, d, color }) { const m = B(g, w, 0.01, d, 0, 0.005, 0, color); m.castShadow = false; },
+  },
+  {
+    type: 'plant', name: 'Roślina', cat: 'in', w: 0.45, d: 0.45, h: 1.1, color: '#3f7d3a', round: true,
+    build(g, { w, h, color }) {
+      Cyl(g, w * 0.36, w * 0.27, h * 0.32, 0, 0, 0, '#a0522d');
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(w * 0.9, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
+      m.position.y = h * 0.62; m.scale.y = (h * 0.7) / (w * 1.8); m.castShadow = true; g.add(m);
+    },
+  },
+  { type: 'counter', name: 'Szafka kuchenna', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB, build: counter },
+  {
+    type: 'sink-counter', name: 'Zlewozmywak', cat: 'in', w: 0.8, d: 0.6, h: 0.9, color: CAB,
+    build(g, it) { counter(g, it); B(g, it.w * 0.7, 0.01, it.d * 0.6, 0, it.h, 0, '#b8bdc1'); },
+  },
+  {
+    type: 'stove-counter', name: 'Kuchenka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
+    build(g, it) {
+      counter(g, it);
+      const s = Math.min(it.w, it.d) * 0.85;
+      B(g, s, 0.01, s, 0, it.h, 0, '#151515');
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Cyl(g, s * 0.16, s * 0.16, 0.006, x * s * 0.24, it.h + 0.01, z * s * 0.24, '#555');
+    },
+  },
+  {
+    type: 'tall-cabinet', name: 'Słupek kuchenny', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
+    build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.42, d / 2, '#bdb7ab'); },
+  },
+  {
+    type: 'wall-cabinet', name: 'Szafka wisząca', cat: 'in', w: 0.6, d: 0.35, h: 0.7, color: CAB, elev: 1.45,
+    build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); },
+  },
+  {
+    type: 'fridge', name: 'Lodówka', cat: 'in', w: 0.6, d: 0.65, h: 1.85, color: '#e8eaec',
+    build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.62, d / 2, '#c2c6ca'); },
+  },
+  { type: 'island', name: 'Wyspa kuchenna', cat: 'in', w: 1.6, d: 0.9, h: 0.9, color: CAB, build: counter },
+  {
+    type: 'toilet', name: 'WC', cat: 'in', w: 0.4, d: 0.65, h: 0.8, color: WHITE,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, 0.18, 0, h * 0.35, -d / 2 + 0.09, color);
+      const bowl = Cyl(g, w / 2, w * 0.4, 0.4, 0, 0, 0.05, color);
+      bowl.scale.z = (d - 0.18) / w;
+    },
+  },
+  {
+    type: 'vanity', name: 'Umywalka z szafką', cat: 'in', w: 0.8, d: 0.5, h: 0.85, color: CAB,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      const n = w > 1.1 ? 2 : 1;
+      for (let i = 0; i < n; i++) B(g, Math.min(0.5, w / n - 0.1), 0.03, d * 0.7, -w / 2 + (w / n) * (i + 0.5), h, 0, WHITE);
+      B(g, Math.min(w, 1.2), 0.8, 0.01, 0, h + 0.25, -d / 2 + 0.005, '#cfdde4');
+    },
+  },
+  {
+    type: 'bathtub', name: 'Wanna', cat: 'in', w: 1.7, d: 0.75, h: 0.55, color: WHITE,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.01, 40), mat('#cfe3ea'));
+      m.scale.set(w / 2 - 0.08, 1, d / 2 - 0.08); m.position.y = h + 0.005; g.add(m);
+    },
+  },
+  {
+    type: 'shower', name: 'Prysznic', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE,
+    build(g, { w, d, h, color }) {
+      B(g, w, 0.06, d, 0, 0, 0, color);
+      const a = B(g, w, h - 0.06, 0.01, 0, 0.06, d / 2, GLASS); a.castShadow = false;
+      const b = B(g, 0.01, h - 0.06, d, w / 2, 0.06, 0, GLASS); b.castShadow = false;
+    },
+  },
+  {
+    type: 'washer', name: 'Pralka', cat: 'in', w: 0.6, d: 0.6, h: 0.85, color: WHITE,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.3, w * 0.3, 0.02, 32), mat('#9aa3ab'));
+      c.rotation.x = Math.PI / 2; c.position.set(0, h * 0.45, d / 2); g.add(c);
+    },
+  },
+  {
+    type: 'stairs', name: 'Schody', cat: 'in', w: 0.9, d: 3.0, h: 2.5, color: '#b08865',
+    build(g, { w, d, h, color }) {
+      const n = Math.max(3, Math.round(h / 0.18)), sd = d / n;
+      for (let i = 0; i < n; i++) B(g, w, (h / n) * (i + 1), sd, 0, 0, d / 2 - sd * (i + 0.5), color);
+    },
+  },
+  // ---- outside ----
+  {
+    type: 'tree', name: 'Drzewo', cat: 'out', w: 3.5, d: 3.5, h: 6, color: '#4f8a3c', round: true,
+    build(g, { w, d, h, color }) {
+      Cyl(g, 0.12, 0.18, h * 0.45, 0, 0, 0, '#6b4a2f', 10);
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
+      m.scale.set(w / 2, h * 0.36, d / 2); m.position.y = h * 0.62; m.castShadow = true; g.add(m);
+    },
+  },
+  {
+    type: 'pine', name: 'Świerk', cat: 'out', w: 2.5, d: 2.5, h: 7, color: '#2f5f3a', round: true,
+    build(g, { w, h, color }) {
+      Cyl(g, 0.1, 0.15, h * 0.2, 0, 0, 0, '#6b4a2f', 10);
+      const m = new THREE.Mesh(new THREE.ConeGeometry(w / 2, h * 0.85, 10), new THREE.MeshStandardMaterial({ color, flatShading: true }));
+      m.position.y = h * 0.15 + h * 0.425; m.castShadow = true; g.add(m);
+    },
+  },
+  {
+    type: 'bush', name: 'Krzew', cat: 'out', w: 1.2, d: 1.2, h: 1.0, color: '#5d9447', round: true,
+    build(g, { w, d, h, color }) {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
+      m.scale.set(w / 2, h / 2, d / 2); m.position.y = h / 2; m.castShadow = true; g.add(m);
+    },
+  },
+  {
+    type: 'car', name: 'Samochód', cat: 'out', w: 1.85, d: 4.7, h: 1.5, color: '#4a5a6a',
+    build(g, { w, d, h, color }) {
+      B(g, w, h * 0.42, d, 0, h * 0.16, 0, color);
+      B(g, w * 0.86, h * 0.36, d * 0.5, 0, h * 0.58, d * 0.04, color);
+      B(g, w * 0.87, h * 0.26, d * 0.48, 0, h * 0.62, d * 0.04, '#26323c');
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.21, h * 0.21, 0.22, 20), mat('#1c1c1c'));
+        wh.rotation.z = Math.PI / 2; wh.position.set(x * (w / 2 - 0.08), h * 0.21, z * d * 0.32); wh.castShadow = true; g.add(wh);
+      }
+    },
+  },
+  {
+    type: 'shed', name: 'Domek narzędziowy', cat: 'out', w: 2.5, d: 2.0, h: 2.4, color: '#a0522d',
+    build(g, { w, d, h, color }) {
+      const wh = h * 0.75;
+      B(g, w, wh, d, 0, 0, 0, color);
+      const shape = new THREE.Shape();
+      shape.moveTo(-w / 2 - 0.1, 0); shape.lineTo(w / 2 + 0.1, 0); shape.lineTo(0, h - wh); shape.lineTo(-w / 2 - 0.1, 0);
+      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: d + 0.2, bevelEnabled: false }), mat('#4a4a4a'));
+      roof.position.set(0, wh, -d / 2 - 0.1); roof.castShadow = true; g.add(roof);
+      B(g, 0.8, wh * 0.85, 0.02, 0, 0, d / 2, '#6b3a1f');
+    },
+  },
+  {
+    type: 'greenhouse', name: 'Szklarnia', cat: 'out', w: 2.5, d: 3.0, h: 2.4, color: '#dfe6e8',
+    build(g, { w, d, h }) {
+      const m = B(g, w, h, d, 0, 0, 0, GLASS); m.castShadow = false;
+      for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) B(g, 0.05, h, 0.05, x, 0, z, '#dfe6e8');
+    },
+  },
+  { type: 'garden-table', name: 'Stół ogrodowy', cat: 'out', w: 1.6, d: 0.9, h: 0.74, color: '#8b6b4a', build: table },
+  {
+    type: 'garden-chair', name: 'Krzesło ogrodowe', cat: 'out', w: 0.55, d: 0.55, h: 0.9, color: '#8b6b4a',
+    build(g, it) { CATALOG_BY.chair.build(g, it); },
+  },
+  {
+    type: 'lounger', name: 'Leżak', cat: 'out', w: 0.7, d: 1.9, h: 0.7, color: '#e8e2d6',
+    build(g, { w, d, h, color }) {
+      B(g, w, 0.3, d * 0.7, 0, 0, d * 0.15, color);
+      const back = B(g, w, 0.08, d * 0.35, 0, 0.35, -d * 0.3, color); back.rotation.x = -0.6;
+    },
+  },
+  {
+    type: 'grill', name: 'Grill', cat: 'out', w: 0.6, d: 0.5, h: 1.0, color: '#2b2b2b',
+    build(g, { w, d, h, color }) { B(g, w, h * 0.3, d, 0, h * 0.6, 0, color); legs(g, w, d, h * 0.6, '#555', 0.03); },
+  },
+  {
+    type: 'lamp', name: 'Lampa ogrodowa', cat: 'out', w: 0.25, d: 0.25, h: 2.5, color: '#333333', round: true,
+    build(g, { w, h, color }) { Cyl(g, 0.04, 0.05, h, 0, 0, 0, color, 10); B(g, w, w, w, 0, h, 0, '#fff4c2'); },
+  },
+  {
+    type: 'trampoline', name: 'Trampolina', cat: 'out', w: 3.0, d: 3.0, h: 0.9, color: '#2a3b4c', round: true,
+    build(g, { w, h, color }) { Cyl(g, w / 2, w / 2, 0.06, 0, h - 0.06, 0, color, 32); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; B(g, 0.04, h - 0.06, 0.04, Math.cos(a) * w * 0.47, 0, Math.sin(a) * w * 0.47, '#888'); } },
+  },
+];
+export const CATALOG_BY = Object.fromEntries(CATALOG.map((c) => [c.type, c]));
+
+export function buildItem(it) {
+  const g = new THREE.Group();
+  const def = CATALOG_BY[it.type];
+  if (def) def.build(g, it);
+  else B(g, it.w, it.h, it.d, 0, 0, 0, it.color || '#999');
+  return g;
+}
+
+// ---- zones (floors / yard surfaces) ----
+export const ZONE_TYPES = {
+  room: { name: 'Pokój (podłoga drewniana)', color: '#d8b78e', y: 0.02, layer: 4 },
+  tile: { name: 'Pokój (płytki)', color: '#dfe4e7', y: 0.02, layer: 4 },
+  deck: { name: 'Taras drewniany', color: '#a67c52', y: 0.0, depth: 0.12, layer: 3 },
+  paving: { name: 'Kostka / chodnik', color: '#a9a49b', y: 0.012, layer: 2 },
+  gravel: { name: 'Żwir', color: '#c9c1b0', y: 0.01, layer: 2 },
+  water: { name: 'Woda / basen', color: '#5aa9d6', y: 0.014, layer: 2 },
+  grass: { name: 'Trawnik', color: '#7fae5a', y: 0.006, layer: 1 },
+  plot: { name: 'Granica działki', color: '#93bb6e', y: 0.003, layer: 0 },
+};
+
+export const WALL_KINDS = {
+  wall: { name: 'Ściana', t: 0.12, h: null, color2d: '#2b2f33', color3d: '#f6f4ef' },
+  fence: { name: 'Ogrodzenie', t: 0.05, h: 1.2, color2d: '#8b6b4a', color3d: '#9c7a55' },
+  hedge: { name: 'Żywopłot', t: 0.6, h: 1.6, color2d: '#4f8a3c', color3d: '#4f8a3c' },
+};
+
+export const OPENING_TYPES = {
+  window: { name: 'Okno', w: 1.2, h: 1.2, sill: 0.9 },
+  door: { name: 'Drzwi', w: 0.9, h: 2.1, sill: 0 },
+  slide: { name: 'Drzwi przesuwne / tarasowe', w: 2.4, h: 2.2, sill: 0 },
+};

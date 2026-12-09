@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MySweetHome — projektant domu i działki</title>
+  <meta name="description" content="Edytor domu i działki 2D/3D w przeglądarce: ściany, okna, drzwi, meble, ogród.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 15 16 4l12 11v13H4z' fill='%23f07c1e'/%3E%3Cpath d='M13 28v-8h6v8' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 15 16 4l12 11v13H4z" fill="#f07c1e"/><path d="M13 28v-8h6v8" fill="#fff"/></svg>
+      <span>MySweetHome</span>
+    </div>
+    <input id="pname" class="pname" aria-label="Nazwa projektu">
+    <div class="grp">
+      <button class="btn" id="bNew">Nowy</button>
+      <button class="btn" id="bOpen">Otwórz</button>
+      <button class="btn primary" id="bSave">Zapisz</button>
+    </div>
+    <div class="grp">
+      <button class="btn icon" id="bUndo" title="Cofnij (Ctrl+Z)" aria-label="Cofnij">↶</button>
+      <button class="btn icon" id="bRedo" title="Ponów (Ctrl+Y)" aria-label="Ponów">↷</button>
+    </div>
+    <div class="grp seg" role="group" aria-label="Widok">
+      <button data-view="2d">2D</button>
+      <button data-view="split">2D + 3D</button>
+      <button data-view="3d">3D</button>
+    </div>
+    <div class="grp mobile-only">
+      <button class="btn" id="bLib">Narzędzia</button>
+      <button class="btn" id="bProps">Właściwości</button>
+    </div>
+  </header>
+
+  <main class="layout" id="layout" data-view="split">
+    <aside class="left panel" id="lib"></aside>
+    <section class="views">
+      <div class="pane p2d">
+        <canvas id="plan"></canvas>
+        <div class="floatbar">
+          <button class="btn sm" id="bFit">Dopasuj</button>
+          <label class="tog"><input type="checkbox" id="cSnap" checked> Przyciąganie</label>
+        </div>
+        <div class="status"><span id="hint"></span><span id="coords"></span></div>
+      </div>
+      <div class="pane p3d" id="v3d">
+        <div class="floatbar">
+          <button class="btn sm" id="b3Fit">Widok 3D</button>
+          <button class="btn sm" id="b3Top">Z góry</button>
+          <button class="btn sm" id="b3Low" aria-pressed="false">Niskie ściany</button>
+          <button class="btn sm" id="b3Lab" aria-pressed="true">Podpisy</button>
+          <button class="btn sm desktop-only" id="b3Walk">Spacer</button>
+          <button class="btn sm" id="b3Png">Zdjęcie PNG</button>
+        </div>
+        <div class="walkhint" id="walkhint" hidden>WASD / strzałki — chodzenie · mysz — rozglądanie · Shift — szybciej · Esc — wyjście</div>
+      </div>
+    </section>
+    <aside class="right panel" id="props"></aside>
+  </main>
+
+  <dialog id="dNew">
+    <form method="dialog">
+      <h2>Nowy projekt</h2>
+      <p>Obecny projekt zostanie zastąpiony. Jeśli chcesz go zachować, najpierw kliknij Zapisz.</p>
+      <div class="actions">
+        <button class="btn" value="empty">Pusty projekt</button>
+        <button class="btn" value="starter">Mój dom (z rzutu)</button>
+        <button class="btn" value="cancel">Anuluj</button>
+      </div>
+    </form>
+  </dialog>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
