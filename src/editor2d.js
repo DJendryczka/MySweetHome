@@ -9,7 +9,7 @@ function poolPath(c, w, d, shape, r) {
   c.roundRect(-w / 2, -d / 2, w, d, rr);
 }
 import {
-  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect,
+  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect, zoneOrder,
   makeWall, makeOpening, makeItem, makeZone,
 } from './model.js';
 
@@ -159,7 +159,7 @@ export class Editor2D {
     for (const w of [...s.walls].reverse()) {
       if (projectOnWall(w, p).dist < w.t / 2 + tol) return { kind: 'wall', id: w.id };
     }
-    const zones = [...s.zones].sort((a, b) => (ZONE_TYPES[b.type]?.layer ?? 0) - (ZONE_TYPES[a.type]?.layer ?? 0));
+    const zones = zoneOrder(s.zones).reverse();
     for (const z of zones) if (z.points.length > 2 && pointInPoly(p, z.points)) return { kind: 'zone', id: z.id };
     return null;
   }
@@ -453,7 +453,7 @@ export class Editor2D {
     const isSel = (k, id) => sel && sel.kind === k && sel.id === id;
 
     // zones
-    const zones = [...s.zones].sort((a, b) => (ZONE_TYPES[a.type]?.layer ?? 0) - (ZONE_TYPES[b.type]?.layer ?? 0));
+    const zones = zoneOrder(s.zones);
     for (const z of zones) {
       if (z.points.length < 2) continue;
       const def = ZONE_TYPES[z.type] || ZONE_TYPES.room;

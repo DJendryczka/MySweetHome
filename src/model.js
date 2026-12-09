@@ -61,6 +61,13 @@ export function isRect(pts) {
 }
 export const rectPts = (b) => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]);
 
+// zones in drawing order: plot first, then bigger before smaller (a zone inside another ends up on top)
+export function zoneOrder(zones) {
+  return [...zones].sort((a, b) => (a.type === 'plot') !== (b.type === 'plot')
+    ? (a.type === 'plot' ? -1 : 1)
+    : polyArea(b.points) - polyArea(a.points));
+}
+
 export function pointInPoly(p, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

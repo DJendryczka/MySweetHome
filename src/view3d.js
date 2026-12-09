@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS } from './catalog.js';
-import { len, dir, wallHeight, polyArea, polyCentroid } from './model.js';
+import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly } from './model.js';
 
 export class View3D {
   constructor(host, store) {
@@ -157,18 +157,26 @@ export class View3D {
     const k = this.lowWalls ? 0.4 : 1;
 
     // zones
-    for (const z of p.zones) {
-      if (z.points.length < 3) continue;
+    const ordered = zoneOrder(p.zones);
+    ordered.forEach((z, rank) => {
+      if (z.points.length < 3) return;
       const def = ZONE_TYPES[z.type] || ZONE_TYPES.room;
       const shape = new THREE.Shape(z.points.map(([x, y]) => new THREE.Vector2(x, -y)));
-      let geo, y = def.y;
+      // sit on top of any raised zone (deck) that contains this one
+      const c0 = polyCentroid(z.points);
+      let base = 0;
+      for (const o of ordered.slice(0, rank)) {
+        const od = ZONE_TYPES[o.type];
+        if (od?.depth && o.points.length > 2 && pointInPoly(c0, o.points)) base = Math.max(base, od.y + od.depth);
+      }
+      let geo, y = base + def.y + rank * 0.0015;
       if (def.depth) { geo = new THREE.ExtrudeGeometry(shape, { depth: def.depth, bevelEnabled: false }); }
       else geo = new THREE.ShapeGeometry(shape);
       const m = new THREE.Mesh(geo, z.type === 'water'
         ? new THREE.MeshStandardMaterial({ color: z.color || def.color, transparent: true, opacity: 0.85, roughness: 0.1 })
         : mat(z.color || def.color));
       m.rotation.x = -Math.PI / 2;
-      m.position.y = y + (def.layer || 0) * 0.002;
+      m.position.y = y;
       m.receiveShadow = true;
       m.userData.ref = { kind: 'zone', id: z.id };
       this.world.add(m);
@@ -186,7 +194,7 @@ export class View3D {
         o.position.set(c.x, z.type === 'room' || z.type === 'tile' ? 1.2 * k : 0.3, c.y);
         this.labels.add(o);
       }
-    }
+    });
 
     // walls with openings
     for (const w of p.walls) {
