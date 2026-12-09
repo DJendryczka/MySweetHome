@@ -154,16 +154,39 @@ dialog h3 { margin: 14px 0 4px; }
 }
 
 /* login / approval screen */
-.gate { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
-  background: radial-gradient(circle at 30% 20%, rgba(240,124,30,.18), transparent 55%), var(--bg); }
+.gate { position: fixed; inset: 0; z-index: 50; overflow-y: auto; display: grid; place-items: center; padding: clamp(20px, 4vw, 56px);
+  background: radial-gradient(ellipse at 80% 30%, rgba(143,192,106,.30), transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(240,124,30,.16), transparent 50%), #f6f1e9; color: #1b1f23; }
 .gate[hidden] { display: none; }
-.gatecard { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 32px 28px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.12); }
-.gatecard h1 { margin: 10px 0 4px; font-size: 28px; }
-.gatecard h2 { font-size: 18px; margin: 18px 0 6px; }
-.gatecard .lead { margin: 0 0 22px; color: var(--muted); }
-.gatecard .note { margin-top: 14px; }
-.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font-weight: 600; font-size: 15px; cursor: pointer; }
-.gbtn:hover { border-color: var(--acc); }
-.actions.center { justify-content: center; }
-.linkbtn { margin-top: 18px; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; min-height: 36px; }
-.gate .err { color: var(--danger); font-size: 13px; min-height: 1em; margin: 10px 0 0; }
+.hero { width: min(1180px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
+.hero-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-bottom: 26px; }
+.hero h1 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
+.hero .lead { font-size: 17px; line-height: 1.55; color: #4a4f55; margin: 0 0 24px; max-width: 34em; }
+.feats { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 12px; }
+.feats li { display: grid; padding-left: 26px; position: relative; }
+.feats li::before { content: ''; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 4px; background: #f07c1e; box-shadow: 4px 4px 0 rgba(240,124,30,.25); }
+.feats b { font-weight: 600; }
+.feats span { color: #6b6f75; font-size: 14px; }
+.gatebox { background: #fff; border: 1px solid #e6dfd3; border-radius: 16px; padding: 20px; box-shadow: 0 12px 40px rgba(60,40,20,.10); max-width: 440px; }
+.gatebox h2 { font-size: 18px; margin: 0 0 6px; }
+.gatebox p { margin: 0 0 12px; font-size: 14px; color: #4a4f55; }
+.gatebox .note { margin: 12px 0 0; font-size: 12px; color: #6b6f75; }
+.gatebox .actions { margin: 0; }
+.gatebox .btn { background: #fff; color: #1b1f23; border-color: #ddd6ca; }
+.gatebox .btn.primary { background: #f07c1e; border-color: #f07c1e; color: #fff; }
+#gateLoading { display: flex; align-items: center; gap: 10px; color: #6b6f75; min-height: 48px; }
+#gateLoading[hidden] { display: none; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #e6dfd3; border-top-color: #f07c1e; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 10px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font-weight: 600; font-size: 15px; cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+.gbtn:hover { border-color: #f07c1e; box-shadow: 0 2px 10px rgba(240,124,30,.2); }
+.gate .err { color: var(--danger); font-size: 13px; margin: 10px 0 0; }
+.gate .err:empty { display: none; }
+.hero-pic { min-width: 0; }
+.hero-art { width: 100%; height: auto; display: block; filter: drop-shadow(0 24px 30px rgba(60,80,40,.18)); animation: float 7s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-pic { order: -1; max-width: 520px; margin: 0 auto -10px; width: 100%; }
+  .hero-brand { margin-bottom: 14px; }
+  .gatebox { max-width: none; }
+}

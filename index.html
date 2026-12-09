@@ -122,31 +122,50 @@
     <div class="actions dlgfoot"><button class="btn" id="usClose" type="button">Zamknij</button></div>
   </dialog>
 
-  <section class="gate" id="gate" hidden>
-    <div class="gatecard">
-      <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true"><path d="M4 15 16 4l12 11v13H4z" fill="#f07c1e"/><path d="M13 28v-8h6v8" fill="#fff"/></svg>
-      <h1>MySweetHome</h1>
-      <p class="lead">Zaprojektuj dom i działkę w 2D i 3D.</p>
+  <section class="gate" id="gate">
+    <div class="hero">
+      <div class="hero-text">
+        <div class="hero-brand">
+          <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M4 15 16 4l12 11v13H4z" fill="#f07c1e"/><path d="M13 28v-8h6v8" fill="#fff"/></svg>
+          <span>MySweetHome</span>
+        </div>
+        <h1>Zaprojektuj swój dom i&nbsp;działkę</h1>
+        <p class="lead">Rysujesz plan w&nbsp;2D, a&nbsp;obok od razu widzisz model 3D, po którym możesz przejść się jak po prawdziwym domu.</p>
+        <ul class="feats">
+          <li><b>Ściany, okna, drzwi</b><span>Wymiary co do centymetra, wpisywane z&nbsp;klawiatury</span></li>
+          <li><b>Meble, ogród, basen, garaż</b><span>Ponad 40 gotowych obiektów i&nbsp;strefy: taras, trawnik, podjazd</span></li>
+          <li><b>Projekty w&nbsp;chmurze</b><span>Na każdym urządzeniu, wspólna praca na żywo</span></li>
+        </ul>
 
-      <div id="gateLogin">
-        <button class="gbtn" id="gLogin" type="button">
-          <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-          Zaloguj przez Google
-        </button>
-        <p class="note">Dostęp do chmury przyznaje administrator. Po pierwszym zalogowaniu Twoje konto czeka na zatwierdzenie.</p>
-      </div>
+        <div class="gatebox">
+          <div id="gateLoading"><span class="spin" aria-hidden="true"></span> Łączenie…</div>
 
-      <div id="gateWait" hidden>
-        <h2>Czekasz na zatwierdzenie</h2>
-        <p id="waitTxt">Konto <b id="waitEmail"></b> zostało zgłoszone administratorowi. Gdy je zatwierdzi, zobaczysz tu swoje projekty.</p>
-        <div class="actions center">
-          <button class="btn primary" id="waitCheck" type="button">Sprawdź ponownie</button>
-          <button class="btn" id="waitLogout" type="button">Wyloguj</button>
+          <div id="gateLogin" hidden>
+            <button class="gbtn" id="gLogin" type="button">
+              <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              Zaloguj przez Google
+            </button>
+            <p class="note">Dostęp przyznaje administrator. Po pierwszym zalogowaniu konto czeka na zatwierdzenie.</p>
+          </div>
+
+          <div id="gateWait" hidden>
+            <h2>Czekasz na zatwierdzenie</h2>
+            <p>Konto <b id="waitEmail"></b> zostało zgłoszone. Gdy administrator je zatwierdzi, wejdziesz do swoich projektów.</p>
+            <div class="actions">
+              <button class="btn primary" id="waitCheck" type="button">Sprawdź ponownie</button>
+              <button class="btn" id="waitLogout" type="button">Wyloguj</button>
+            </div>
+          </div>
+
+          <div id="gateOff" hidden>
+            <h2>Brak połączenia</h2>
+            <p>Nie udało się połączyć z serwerem. Sprawdź internet i spróbuj ponownie.</p>
+            <div class="actions"><button class="btn primary" type="button" onclick="location.reload()">Spróbuj ponownie</button></div>
+          </div>
+          <p class="err" id="gateErr"></p>
         </div>
       </div>
-
-      <p class="err" id="gateErr"></p>
-      <button class="linkbtn" id="gSkip" type="button">Pracuj bez logowania (tylko w tej przeglądarce)</button>
+      <div class="hero-pic"><svg class="hero-art" viewBox="0 -60 680 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustracja domu z ogrodem, basenem i garażem"><polygon points="667.7,235.0 375.0,404.0 375.0,419.6 667.7,250.6" fill="#6f9a4c"/><polygon points="37.3,209.0 375.0,404.0 375.0,419.6 37.3,224.6" fill="#5d8740"/><polygon points="330.0,40.0 667.7,235.0 375.0,404.0 37.3,209.0" fill="#8fc06a"/><polygon points="661.0,235.0 654.2,238.9 654.2,224.6 661.0,220.7" fill="#4f8a3c"/><polygon points="323.2,47.8 654.2,238.9 654.2,224.6 323.2,33.5" fill="#5a9244"/><polygon points="330.0,29.6 661.0,220.7 654.2,224.6 323.2,33.5" fill="#5d9447"/><polygon points="290.6,186.0 313.1,199.0 166.8,283.5 144.2,270.5" fill="#cfc8b8"/><polygon points="341.3,267.2 408.8,306.2 307.5,364.7 239.9,325.7" fill="#bdb6a7"/><polygon points="206.2,134.2 285.0,179.8 239.9,205.8 161.1,160.2" fill="#b9835a"/><polygon points="161.1,163.5 239.9,209.0 239.9,205.8 161.1,160.2" fill="#9a6a45"/><polygon points="285.0,183.0 239.9,209.0 239.9,205.8 285.0,179.8" fill="#a87650"/><polygon points="510.1,186.1 593.4,234.2 498.9,288.8 415.6,240.7" fill="#e7e1d4"/><polygon points="510.1,195.1 577.7,234.1 498.9,279.6 431.3,240.6" fill="#3b8cc4"/><polygon points="510.1,202.8 564.2,234.0 498.9,271.7 444.8,240.5" fill="#5fb3e6"/><path d="M504.5 217.7 q 8 -3 16 0" stroke="#bfe6fb" stroke-width="1.6" fill="none" opacity=".8"/><polygon points="465.1,144.0 352.5,209.0 352.5,167.4 465.1,102.4" fill="#e9e4da"/><polygon points="217.4,131.0 352.5,209.0 352.5,167.4 217.4,89.4" fill="#f6f2ea"/><polygon points="230.9,125.8 248.9,136.2 248.9,118.0 230.9,107.6" fill="#7fb6d6" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="269.2,147.9 287.2,158.3 287.2,140.1 269.2,129.7" fill="#7fb6d6" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="312.0,172.6 330.0,183.0 330.0,164.8 312.0,154.4" fill="#7fb6d6" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="287.2,171.3 303.0,180.4 303.0,150.5 287.2,141.4" fill="#8a5a3b"/><polygon points="448.2,140.8 427.9,152.4 427.9,134.2 448.2,122.5" fill="#6aa3c4" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="403.2,166.8 382.9,178.5 382.9,160.3 403.2,148.6" fill="#6aa3c4" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="478.6,105.0 415.6,99.8 352.5,177.8" fill="#ddd6ca"/><polygon points="330.0,19.2 478.6,105.0 415.6,99.8 267.0,14.0" fill="#e06a3a"/><polygon points="267.0,14.0 415.6,99.8 352.5,177.8 203.9,92.0" fill="#c4572e"/><polygon points="267.0,14.0 415.6,99.8" fill="none" stroke="#8f3c1f" stroke-width="1" stroke-linejoin="round"/><polygon points="345.8,53.0 335.6,58.9 335.6,25.0 345.8,19.2" fill="#8a5a3b"/><polygon points="325.5,53.0 335.6,58.9 335.6,25.0 325.5,19.2" fill="#9c6847"/><polygon points="335.6,13.3 345.8,19.2 335.6,25.0 325.5,19.2" fill="#7a4a33"/><polygon points="459.5,277.2 408.8,306.5 408.8,272.7 459.5,243.4" fill="#e2ddd3"/><polygon points="341.3,267.5 408.8,306.5 408.8,272.7 341.3,233.7" fill="#efebe3"/><polygon points="391.9,204.4 459.5,243.4 408.8,272.7 341.3,233.7" fill="#5b6168"/><polygon points="354.8,275.3 395.3,298.7 395.3,271.4 354.8,248.0" fill="#9aa0a6" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/><polygon points="354.8,269.8 395.3,293.2" fill="none" stroke="#7d838a" stroke-width="1" stroke-linejoin="round"/><polygon points="354.8,264.4 395.3,287.8" fill="none" stroke="#7d838a" stroke-width="1" stroke-linejoin="round"/><polygon points="354.8,258.9 395.3,282.3" fill="none" stroke="#7d838a" stroke-width="1" stroke-linejoin="round"/><polygon points="354.8,253.5 395.3,276.9" fill="none" stroke="#7d838a" stroke-width="1" stroke-linejoin="round"/><polygon points="362.6,309.7 309.7,340.3 309.7,327.3 362.6,296.7" fill="#335069"/><polygon points="278.2,322.1 309.7,340.3 309.7,327.3 278.2,309.1" fill="#3a5873"/><polygon points="331.1,278.5 362.6,296.7 309.7,327.3 278.2,309.1" fill="#3f5f7a"/><polygon points="343.5,302.6 318.7,316.9 318.7,307.8 343.5,293.5" fill="#263442"/><polygon points="296.2,303.9 318.7,316.9 318.7,307.8 296.2,294.8" fill="#2b3c4b"/><polygon points="321.0,280.5 343.5,293.5 318.7,307.8 296.2,294.8" fill="#2a3a48"/><ellipse cx="109.2" cy="195.8" rx="21.1" ry="9.8" fill="#000" opacity=".12"/><rect x="96.7" y="132.9" width="5" height="59.8" fill="#6b4a2f"/><circle cx="99.2" cy="132.9" r="23.4" fill="#4f8a3c"/><circle cx="92.2" cy="125.9" r="12.9" fill="#6aa84f" opacity=".7"/><ellipse cx="120.5" cy="228.2" rx="15.2" ry="7.1" fill="#000" opacity=".12"/><rect x="108.0" y="178.4" width="5" height="46.8" fill="#6b4a2f"/><circle cx="110.5" cy="178.4" r="16.9" fill="#4f8a3c"/><circle cx="105.4" cy="173.4" r="9.3" fill="#6aa84f" opacity=".7"/><ellipse cx="480.7" cy="319.2" rx="17.6" ry="8.2" fill="#000" opacity=".12"/><rect x="468.2" y="261.6" width="5" height="54.6" fill="#6b4a2f"/><circle cx="470.7" cy="261.6" r="19.5" fill="#4f8a3c"/><circle cx="464.9" cy="255.8" r="10.7" fill="#6aa84f" opacity=".7"/><ellipse cx="401.9" cy="371.2" rx="21.1" ry="9.8" fill="#000" opacity=".12"/><rect x="389.4" y="305.9" width="5" height="62.4" fill="#6b4a2f"/><circle cx="391.9" cy="305.9" r="23.4" fill="#4f8a3c"/><circle cx="384.9" cy="298.8" r="12.9" fill="#6aa84f" opacity=".7"/><ellipse cx="261.2" cy="290.0" rx="14.0" ry="6.6" fill="#000" opacity=".12"/><rect x="248.7" y="242.8" width="5" height="44.2" fill="#6b4a2f"/><circle cx="251.2" cy="242.8" r="15.6" fill="#4f8a3c"/><circle cx="246.5" cy="238.1" r="8.6" fill="#6aa84f" opacity=".7"/></svg></div>
     </div>
   </section>
 

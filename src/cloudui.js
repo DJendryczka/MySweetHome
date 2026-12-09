@@ -11,27 +11,28 @@ const fmtDate = (d) => (d ? d.toLocaleString('pl-PL', { dateStyle: 'short', time
 export function setupCloud(store, { onLoaded } = {}) {
   const st = { user: null, ok: false, pid: null, unsub: null, lastJson: null, timer: 0 };
   const api = { startProject: async () => false };
-  if (!C.cloudConfigured()) return api;
+  if (!C.cloudConfigured()) { $('gateLoading').hidden = true; $('gateOff').hidden = false; return api; }
 
   $('acct').hidden = false;
   status('Łączenie…');
-  let skipped = false;
-  try { skipped = sessionStorage.getItem('msh-skip-login') === '1'; } catch { /* ignore */ }
   const gate = (mode) => {
-    // mode: 'login' | 'wait' | null
-    $('gate').hidden = !mode || (mode === 'login' && skipped);
+    // mode: 'loading' | 'login' | 'wait' | 'off' | null (= let the user in)
+    $('gate').hidden = !mode;
+    $('gateLoading').hidden = mode !== 'loading';
     $('gateLogin').hidden = mode !== 'login';
     $('gateWait').hidden = mode !== 'wait';
+    $('gateOff').hidden = mode !== 'off';
     $('gateErr').textContent = '';
   };
+  gate('loading');
   const doLogin = () => C.signIn().catch((e) => {
     console.error(e);
-    const msg = e.code === 'auth/unauthorized-domain' ? 'Ta domena nie jest dodana w Firebase (Authentication → Settings → Authorized domains).' : 'Logowanie nie powiodło się (' + (e.code || e.message) + ').';
-    if (!$('gate').hidden) $('gateErr').textContent = msg; else alert(msg);
+    $('gateErr').textContent = e.code === 'auth/unauthorized-domain'
+      ? 'Ta domena nie jest dodana w Firebase (Authentication → Settings → Authorized domains).'
+      : 'Logowanie nie powiodło się (' + (e.code || e.message) + ').';
   });
   $('gLogin').onclick = doLogin;
-  $('gSkip').onclick = () => { skipped = true; try { sessionStorage.setItem('msh-skip-login', '1'); } catch { /* ignore */ } $('gate').hidden = true; };
-  C.initCloud(onUser).catch((e) => { console.error(e); status('Chmura niedostępna', 'bad'); });
+  C.initCloud(onUser).catch((e) => { console.error(e); status('Chmura niedostępna', 'bad'); gate('off'); });
 
   function status(t, cls = '') { const s = $('cloudStat'); s.textContent = t; s.className = 'cloudstat ' + cls; }
   function buttons() {
@@ -45,25 +46,30 @@ export function setupCloud(store, { onLoaded } = {}) {
   async function onUser(u) {
     st.user = u;
     detach();
-    if (!u) { st.ok = false; status('Tylko w tej przeglądarce'); buttons(); gate('login'); return; }
+    if (!u) {
+      // signed out: nothing of the previous user's work stays in this browser
+      if (st.ok) { store.load(emptyProject()); try { localStorage.removeItem(LAST); } catch { /* ignore */ } }
+      st.ok = false; status(''); buttons(); gate('login'); return;
+    }
+    gate('loading');
     st.ok = await C.isApproved();
     buttons();
     if (!st.ok) {
       status('Czeka na zatwierdzenie', 'bad');
       await C.requestAccess().catch((e) => console.warn(e));
       $('waitEmail').textContent = u.email;
-      skipped = false;
       gate('wait');
       return;
     }
     gate(null);
     let list = [];
-    try { list = await C.listProjects(); } catch (e) { console.error(e); status('Błąd chmury', 'bad'); return; }
+    try { list = await C.listProjects(); } catch (e) { console.error(e); status('Błąd chmury', 'bad'); gate('off'); return; }
     let last = null;
     try { last = localStorage.getItem(LAST); } catch { /* ignore */ }
     const id = list.find((p) => p.id === last)?.id || list[0]?.id;
     if (id) await open(id);
-    else await open(await C.createProject(store.p)); // first login: the local project goes to the cloud
+    // first login: the administrator keeps the work from this browser, everyone else starts empty
+    else await open(await C.createProject(C.isAdmin() ? JSON.parse(store.last) : emptyProject()));
   }
 
   function detach() {
