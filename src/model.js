@@ -1,6 +1,6 @@
 // Project data model, geometry helpers, undo/redo store and the starter project.
 // Units: metres. Plan coordinates: x to the right, y downwards (y becomes z in 3D).
-import { CATALOG_BY, WALL_KINDS, OPENING_TYPES } from './catalog.js';
+import { CATALOG_BY, WALL_KINDS, OPENING_TYPES, ZONE_TYPES } from './catalog.js';
 import { t } from './i18n.js';
 
 let seq = 0;
@@ -102,6 +102,11 @@ export function itemCorners(it) {
     return { x: it.x + lx * c - ly * s, y: it.y + lx * s + ly * c };
   });
 }
+// top of a raised zone (terrace deck) above the ground; other zones lie flat
+export const zoneTop = (z) => {
+  const d = ZONE_TYPES[z.type];
+  return d?.depth ? (z.h ?? d.y + d.depth) : (d?.y ?? 0);
+};
 export const wallHeight = (p, w) => w.h ?? WALL_KINDS[w.kind || 'wall'].h ?? p.settings.wallHeight;
 
 // ---------- factories ----------

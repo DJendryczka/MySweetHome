@@ -1,7 +1,7 @@
 // Left library panel + right properties panel.
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES } from './catalog.js';
 import { t, num } from './i18n.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -186,6 +186,8 @@ export class Props {
         this.text(t('p.name'), o.name, (v) => (o.name = v)),
         this.select(t('p.kind'), o.type, typeOpts, (v) => (o.type = v)),
         this.color(t('p.color'), o.color || def.color, (v) => (o.color = v), () => (o.color = null)),
+        o.type === 'deck' ? this.num(t('p.zoneH'), zoneTop(o), (v) => (o.h = Math.max(0.02, v)), { step: 0.05, min: 0.02 }) : null,
+        o.type === 'deck' ? el('p', { class: 'note' }, t('p.note.deck')) : null,
         this.zoneDims(o),
         o.type === 'water' ? this.actions(this.btn(t('p.toPool'), () => {
           const b = polyBounds(o.points), e = 0.3;
@@ -256,7 +258,7 @@ export class Props {
     if (!hb) return null;
     const box = el('div', { class: 'dims' });
     const [k, g0] = gapSide(hb, getB());
-    if (g0 < 0) {
+    if (g0 < -0.05) { // a terrace touching the wall counts as 0 m, not as overlapping
       box.append(el('h3', {}, t('p.dist')), el('p', { class: 'note' }, t('p.dist.overlap')));
       return box;
     }

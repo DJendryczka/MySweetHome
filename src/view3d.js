@@ -5,7 +5,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { num } from './i18n.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS } from './catalog.js';
-import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly } from './model.js';
+import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop } from './model.js';
 
 export class View3D {
   constructor(host, store) {
@@ -168,10 +168,11 @@ export class View3D {
       let base = 0;
       for (const o of ordered.slice(0, rank)) {
         const od = ZONE_TYPES[o.type];
-        if (od?.depth && o.points.length > 2 && pointInPoly(c0, o.points)) base = Math.max(base, od.y + od.depth);
+        if (od?.depth && o.points.length > 2 && pointInPoly(c0, o.points)) base = Math.max(base, zoneTop(o));
       }
       let geo, y = base + def.y + rank * 0.0015;
-      if (def.depth) { geo = new THREE.ExtrudeGeometry(shape, { depth: def.depth, bevelEnabled: false }); }
+      // a deck is a solid block from the ground up to its own height (two-level terraces = two decks)
+      if (def.depth) { y = def.y + rank * 0.0015; geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.02, zoneTop(z) - def.y), bevelEnabled: false }); }
       else geo = new THREE.ShapeGeometry(shape);
       const m = new THREE.Mesh(geo, z.type === 'water'
         ? new THREE.MeshStandardMaterial({ color: z.color || def.color, transparent: true, opacity: 0.85, roughness: 0.1 })
@@ -264,7 +265,7 @@ export class View3D {
       let base = 0;
       for (const z of p.zones) {
         const zd = ZONE_TYPES[z.type];
-        if (zd?.depth && z.points.length > 2 && pointInPoly({ x: it.x, y: it.y }, z.points)) base = Math.max(base, zd.y + zd.depth);
+        if (zd?.depth && z.points.length > 2 && pointInPoly({ x: it.x, y: it.y }, z.points)) base = Math.max(base, zoneTop(z));
       }
       g.position.set(it.x, base + (it.elev || 0) * (it.elev > 1 ? k : 1), it.y);
       g.rotation.y = (-it.rot * Math.PI) / 180;

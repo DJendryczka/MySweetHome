@@ -685,7 +685,7 @@ export class Editor2D {
     const hb = houseBounds(this.store.p);
     if (!hb) return;
     const [k, g] = gapSide(hb, b);
-    if (g < 0) return;
+    if (g < -0.05) return;
     let lines;
     if (k === 'bottom' || k === 'top') {
       const yH = k === 'bottom' ? hb.y1 : hb.y0, yB = k === 'bottom' ? b.y0 : b.y1;

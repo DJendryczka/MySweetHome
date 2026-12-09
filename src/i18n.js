@@ -168,6 +168,8 @@ const D = {
   'p.hinge': ['Gångjärn på andra sidan', 'Zawias z drugiej strony', 'Hinge on the other side'],
   'p.name': ['Namn', 'Nazwa', 'Name'],
   'p.toPool': ['Gör om till pool (med rundning och kant)', 'Zamień na basen (z zaokrągleniem i obrzeżem)', 'Turn into a pool (with rounding and coping)'],
+  'p.zoneH': ['Höjd över marken', 'Wysokość nad terenem', 'Height above ground'],
+  'p.note.deck': ['Altan i två nivåer: rita två altaner (den övre kan ligga på den nedre eller bredvid) och ge dem olika höjd. Möbler ställs automatiskt på rätt nivå.', 'Taras dwupoziomowy: narysuj dwa tarasy (górny może leżeć na dolnym albo obok) i ustaw im różne wysokości. Meble same staną na właściwym poziomie.', 'Two-level terrace: draw two decks (the upper one can lie on the lower one or next to it) and give them different heights. Furniture stands on the right level automatically.'],
   'p.area': ['Yta', 'Powierzchnia', 'Area'],
   'p.vertices': ['Hörn', 'Wierzchołki', 'Vertices'],
   'p.note.zone': ['Dra i ett hörn för att ändra storlek (rektangeln förblir rektangel, Shift = fri form). Dra i mitten för att flytta hela ytan.', 'Przeciągnij narożnik, żeby zmienić rozmiar (prostokąt zostaje prostokątem, Shift = dowolny kształt). Przeciągnij środek, żeby przesunąć całą strefę.', 'Drag a corner to resize (a rectangle stays a rectangle, Shift = free shape). Drag the middle to move the whole area.'],
