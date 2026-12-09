@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 
-// On GitHub Pages the app lives under /mysweethome/. Absolute paths there make it load
-// whether the address ends with a slash or not. Locally it runs from /.
+// On GitHub Pages the app lives under /<RepoName>/ — case-sensitive, so take the exact
+// name from the Actions environment. Locally it runs from /.
+const repo = process.env.GITHUB_REPOSITORY?.split('/')[1];
+
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? '/mysweethome/' : '/',
+  base: repo ? `/${repo}/` : '/',
   build: { chunkSizeWarningLimit: 1200 },
 });
