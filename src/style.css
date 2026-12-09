@@ -66,7 +66,7 @@ button, input, select { font: inherit; color: inherit; }
 .p3d { background: linear-gradient(#dfe7ee, #eef0ea); }
 @media (prefers-color-scheme: dark) { .p3d { background: linear-gradient(#1d2730, #15181b); } }
 .p3d canvas { display: block; touch-action: none; }
-.labels3d { position: absolute; inset: 0; pointer-events: none; }
+.labels3d { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .lbl3d { font: 600 12px/1.2 Inter, system-ui, sans-serif; color: #1b1f23; background: rgba(255,255,255,.9); padding: 3px 7px; border-radius: 6px; white-space: nowrap; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 .lbl3d small { display: block; font-weight: 400; opacity: .7; }
 .floatbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; pointer-events: none; }
@@ -202,3 +202,5 @@ dialog h3 { margin: 14px 0 4px; }
 .ulbox label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .ulbox .btn.full { width: 100%; }
 .ulbox .note { margin: 6px 0 0; }
+
+.hint3d { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: #3d4247; background: rgba(255,255,255,.85); padding: 4px 8px; border-radius: 6px; pointer-events: none; }

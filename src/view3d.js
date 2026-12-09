@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { num } from './i18n.js';
-import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS } from './catalog.js';
+import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS, CATALOG_BY } from './catalog.js';
 import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop } from './model.js';
 
 export class View3D {
@@ -69,6 +69,12 @@ export class View3D {
       down = null;
     });
 
+    r.domElement.addEventListener('dblclick', (e) => {
+      if (this.walk.isLocked) return;
+      const o = this.hitObject(e);
+      if (o) this.focusObject(o);
+    });
+
     this.clock = new THREE.Clock();
     this.goal = null;
     this.dirty = true;
@@ -86,32 +92,63 @@ export class View3D {
     this.lr.setSize(w, h);
   }
 
-  bounds() {
+  // house = real walls only; all = everything incl. the yard
+  bounds(all = false) {
     const p = this.store.p, b = new THREE.Box2(new THREE.Vector2(Infinity, Infinity), new THREE.Vector2(-Infinity, -Infinity));
-    for (const w of p.walls) { b.expandByPoint(new THREE.Vector2(w.x1, w.y1)); b.expandByPoint(new THREE.Vector2(w.x2, w.y2)); }
-    if (b.isEmpty()) {
-      for (const z of p.zones) for (const [x, y] of z.points) b.expandByPoint(new THREE.Vector2(x, y));
-      for (const it of p.items) b.expandByPoint(new THREE.Vector2(it.x, it.y));
+    const add = (x, y) => b.expandByPoint(new THREE.Vector2(x, y));
+    for (const w of p.walls) if (all || !w.kind || w.kind === 'wall') { add(w.x1, w.y1); add(w.x2, w.y2); }
+    if (all || b.isEmpty()) {
+      for (const z of p.zones) for (const [x, y] of z.points) add(x, y);
+      for (const it of p.items) add(it.x, it.y);
     }
     if (b.isEmpty()) b.set(new THREE.Vector2(-5, -5), new THREE.Vector2(5, 5));
     return b;
   }
 
-  fit(animate = true, top = false) {
-    const b = this.bounds();
+  // sun and shadows always cover the whole plot
+  placeSun() {
+    const b = this.bounds(true), c = b.getCenter(new THREE.Vector2()), s = b.getSize(new THREE.Vector2());
+    const r = Math.max(s.x, s.y, 4);
+    this.sun.position.set(c.x - r * 0.6, r * 1.4, c.y + r * 0.8);
+    this.sun.target.position.set(c.x, 0, c.y);
+    const sc = this.sun.shadow.camera;
+    sc.left = sc.bottom = -r * 0.9; sc.right = sc.top = r * 0.9; sc.far = r * 6;
+    sc.updateProjectionMatrix();
+  }
+
+  moveTo(p, t, animate = true) {
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) this.goal = { p, t };
+    else { this.cam.position.copy(p); this.ctl.target.copy(t); }
+  }
+
+  fit(animate = true, top = false, all = false) {
+    const b = this.bounds(all);
     const c = b.getCenter(new THREE.Vector2()), s = b.getSize(new THREE.Vector2());
     const r = Math.max(s.x, s.y, 4);
     const t = new THREE.Vector3(c.x, 0, c.y);
     const p = top ? new THREE.Vector3(c.x, r * 1.9, c.y + 0.01) : new THREE.Vector3(c.x + r * 0.75, r * 1.05, c.y + r * 1.25);
-    // light follows the project
-    this.sun.position.set(c.x - r * 0.6, r * 1.4, c.y + r * 0.8);
-    this.sun.target.position.copy(t);
-    const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -r * 1.6; sc.right = sc.top = r * 1.6; sc.far = r * 6;
-    sc.updateProjectionMatrix();
-    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) this.goal = { p, t };
-    else { this.cam.position.copy(p); this.ctl.target.copy(t); }
+    this.placeSun();
+    this.moveTo(p, t, animate);
   }
+
+  // orbit around one object (double-click in 3D, or "show selected")
+  focusObject(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+    const r = Math.max(sz.x, sz.y, sz.z, 1.5);
+    const dir = this.cam.position.clone().sub(this.ctl.target).normalize();
+    if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }
+    this.moveTo(c.clone().add(dir.multiplyScalar(r * 1.9 + 1.5)), c);
+  }
+  focusSelected() {
+    const sel = this.store.sel;
+    if (!sel) return this.fit(true);
+    const ref = sel.kind === 'opening' ? { kind: 'wall', id: this.store.get(sel)?.wallId } : sel;
+    const obj = this.world.children.find((o) => o.userData.ref?.kind === ref.kind && o.userData.ref?.id === ref.id);
+    if (obj) this.focusObject(obj);
+  }
+  setHouseOnly(v) { this.houseOnly = v; this.rebuild(); }
 
   setLowWalls(v) { this.lowWalls = v; this.rebuild(); }
   setLabels(v) { this.showLabels = v; this.labels.visible = v; }
@@ -131,6 +168,19 @@ export class View3D {
   }
 
   screenshot() { this.renderer.render(this.scene, this.cam); return this.renderer.domElement.toDataURL('image/png'); }
+
+  hitObject(e) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const v = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(v, this.cam);
+    for (const h of rc.intersectObjects(this.world.children, true)) {
+      let o = h.object;
+      while (o && !o.userData.ref) o = o.parent;
+      if (o) return o;
+    }
+    return null;
+  }
 
   pick(e) {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -161,6 +211,7 @@ export class View3D {
     const ordered = zoneOrder(p.zones);
     ordered.forEach((z, rank) => {
       if (z.points.length < 3) return;
+      if (this.houseOnly && z.type !== 'room' && z.type !== 'tile') return;
       const def = ZONE_TYPES[z.type] || ZONE_TYPES.room;
       const shape = new THREE.Shape(z.points.map(([x, y]) => new THREE.Vector2(x, -y)));
       // sit on top of any raised zone (deck) that contains this one
@@ -202,6 +253,7 @@ export class View3D {
     for (const w of p.walls) {
       const L = len(w);
       if (L < 0.01) continue;
+      if (this.houseOnly && w.kind && w.kind !== 'wall') continue;
       const kind = WALL_KINDS[w.kind || 'wall'] || WALL_KINDS.wall;
       const H = wallHeight(p, w) * (w.kind === 'wall' || !w.kind ? k : 1);
       const g = new THREE.Group();
@@ -260,6 +312,7 @@ export class View3D {
 
     // items
     for (const it of p.items) {
+      if (this.houseOnly && CATALOG_BY[it.type]?.cat === 'out') continue;
       const g = buildItem(it);
       // stand on top of a raised zone (terrace deck) if the item is on one
       let base = 0;
@@ -274,6 +327,7 @@ export class View3D {
       this.world.add(g);
     }
     this.labels.visible = this.showLabels;
+    this.placeSun();
     this.highlight();
   }
 
