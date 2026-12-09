@@ -152,3 +152,18 @@ dialog h3 { margin: 14px 0 4px; }
   .status { padding-left: 10px; }
   .status #hint { display: none; }
 }
+
+/* login / approval screen */
+.gate { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(circle at 30% 20%, rgba(240,124,30,.18), transparent 55%), var(--bg); }
+.gate[hidden] { display: none; }
+.gatecard { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 32px 28px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.12); }
+.gatecard h1 { margin: 10px 0 4px; font-size: 28px; }
+.gatecard h2 { font-size: 18px; margin: 18px 0 6px; }
+.gatecard .lead { margin: 0 0 22px; color: var(--muted); }
+.gatecard .note { margin-top: 14px; }
+.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: #1f1f1f; font-weight: 600; font-size: 15px; cursor: pointer; }
+.gbtn:hover { border-color: var(--acc); }
+.actions.center { justify-content: center; }
+.linkbtn { margin-top: 18px; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; min-height: 36px; }
+.gate .err { color: var(--danger); font-size: 13px; min-height: 1em; margin: 10px 0 0; }

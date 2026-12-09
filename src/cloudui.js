@@ -15,6 +15,22 @@ export function setupCloud(store, { onLoaded } = {}) {
 
   $('acct').hidden = false;
   status('Łączenie…');
+  let skipped = false;
+  try { skipped = sessionStorage.getItem('msh-skip-login') === '1'; } catch { /* ignore */ }
+  const gate = (mode) => {
+    // mode: 'login' | 'wait' | null
+    $('gate').hidden = !mode || (mode === 'login' && skipped);
+    $('gateLogin').hidden = mode !== 'login';
+    $('gateWait').hidden = mode !== 'wait';
+    $('gateErr').textContent = '';
+  };
+  const doLogin = () => C.signIn().catch((e) => {
+    console.error(e);
+    const msg = e.code === 'auth/unauthorized-domain' ? 'Ta domena nie jest dodana w Firebase (Authentication → Settings → Authorized domains).' : 'Logowanie nie powiodło się (' + (e.code || e.message) + ').';
+    if (!$('gate').hidden) $('gateErr').textContent = msg; else alert(msg);
+  });
+  $('gLogin').onclick = doLogin;
+  $('gSkip').onclick = () => { skipped = true; try { sessionStorage.setItem('msh-skip-login', '1'); } catch { /* ignore */ } $('gate').hidden = true; };
   C.initCloud(onUser).catch((e) => { console.error(e); status('Chmura niedostępna', 'bad'); });
 
   function status(t, cls = '') { const s = $('cloudStat'); s.textContent = t; s.className = 'cloudstat ' + cls; }
@@ -29,15 +45,18 @@ export function setupCloud(store, { onLoaded } = {}) {
   async function onUser(u) {
     st.user = u;
     detach();
-    if (!u) { st.ok = false; status('Tylko w tej przeglądarce'); buttons(); return; }
+    if (!u) { st.ok = false; status('Tylko w tej przeglądarce'); buttons(); gate('login'); return; }
     st.ok = await C.isApproved();
     buttons();
     if (!st.ok) {
       status('Czeka na zatwierdzenie', 'bad');
       await C.requestAccess().catch((e) => console.warn(e));
-      $('dWait').showModal();
+      $('waitEmail').textContent = u.email;
+      skipped = false;
+      gate('wait');
       return;
     }
+    gate(null);
     let list = [];
     try { list = await C.listProjects(); } catch (e) { console.error(e); status('Błąd chmury', 'bad'); return; }
     let last = null;
@@ -104,17 +123,16 @@ export function setupCloud(store, { onLoaded } = {}) {
   };
 
   // ---------- header buttons ----------
-  $('bLogin').onclick = () => C.signIn().catch((e) => { console.error(e); alert('Logowanie nie powiodło się (' + (e.code || e.message) + ').'); });
-  $('bProjects').onclick = () => (st.ok ? showProjects() : $('dWait').showModal());
+  $('bLogin').onclick = doLogin;
+  $('bProjects').onclick = () => (st.ok ? showProjects() : gate('wait'));
   $('bShare').onclick = showShare;
   $('bUsers').onclick = showUsers;
 
   // ---------- waiting for approval ----------
-  $('waitClose').onclick = () => $('dWait').close();
-  $('waitLogout').onclick = () => { $('dWait').close(); C.signOut(); };
+  $('waitLogout').onclick = () => C.signOut();
   $('waitCheck').onclick = async () => {
-    if (await C.isApproved()) { $('dWait').close(); onUser(st.user); }
-    else $('waitTxt').textContent = 'Konto nadal czeka na zatwierdzenie przez administratora. Do tego czasu możesz pracować lokalnie w tej przeglądarce.';
+    if (await C.isApproved()) onUser(st.user);
+    else $('gateErr').textContent = 'Nadal czeka na zatwierdzenie.';
   };
 
   // ---------- projects ----------
