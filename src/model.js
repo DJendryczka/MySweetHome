@@ -50,6 +50,12 @@ export function houseBounds(p) {
   }
   return { x0, y0, x1, y1 };
 }
+// which side of the house a box is on, and the clear gap ([side, gap]); gap < 0 means it overlaps
+export function gapSide(hb, b) {
+  const gaps = { left: hb.x0 - b.x1, right: b.x0 - hb.x1, top: hb.y0 - b.y1, bottom: b.y0 - hb.y1 };
+  return Object.entries(gaps).sort((a, c) => c[1] - a[1])[0];
+}
+export const encloses = (b, hb) => b.x0 <= hb.x0 && b.y0 <= hb.y0 && b.x1 >= hb.x1 && b.y1 >= hb.y1;
 export function polyBounds(pts) {
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };

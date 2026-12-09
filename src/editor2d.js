@@ -9,7 +9,7 @@ function poolPath(c, w, d, shape, r) {
   c.roundRect(-w / 2, -d / 2, w, d, rr);
 }
 import {
-  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect, zoneOrder,
+  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect, zoneOrder, gapSide, encloses, itemBounds,
   makeWall, makeOpening, makeItem, makeZone,
 } from './model.js';
 
@@ -507,6 +507,7 @@ export class Editor2D {
       this.zoneDimLines(obj);
       for (const [x, y] of obj.points) this.handle(x, y);
     }
+    if (obj && sel.kind === 'item' && CATALOG_BY[obj.type]?.cat === 'out') this.gapLines(itemBounds(obj));
     if (obj && sel.kind === 'item') {
       const a = (obj.rot * Math.PI) / 180, r = obj.d / 2 + 24 / this.scale;
       const hx = obj.x + Math.sin(a) * r, hy = obj.y - Math.cos(a) * r;
@@ -572,15 +573,54 @@ export class Editor2D {
 
   // dimension lines between the house and a selected rectangular zone
   zoneDimLines(z) {
-    if (!isRect(z.points)) return;
     const hb = houseBounds(this.store.p), b = polyBounds(z.points);
     if (!hb) return;
+    if (!encloses(b, hb)) return this.gapLines(b);
+    if (!isRect(z.points)) return;
     const midY = (Math.max(b.y0, hb.y0) + Math.min(b.y1, hb.y1)) / 2;
     const midX = (Math.max(b.x0, hb.x0) + Math.min(b.x1, hb.x1)) / 2;
     const lines = [
       [b.x0, midY, hb.x0, midY], [hb.x1, midY, b.x1, midY],
       [midX, b.y0, midX, hb.y0], [midX, hb.y1, midX, b.y1],
     ];
+    const c = this.ctx;
+    for (const [x1, y1, x2, y2] of lines) {
+      const L = Math.hypot(x2 - x1, y2 - y1);
+      if (L < 0.05) continue;
+      const neg = x2 < x1 || y2 < y1;
+      const X1 = this.sx(x1), Y1 = this.sy(y1), X2 = this.sx(x2), Y2 = this.sy(y2);
+      c.strokeStyle = '#1b1f23'; c.lineWidth = 1.2; c.setLineDash([]);
+      c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2);
+      const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
+      for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
+      c.stroke();
+      const txt = (neg ? '−' : '') + L.toFixed(2).replace('.', ',') + ' m';
+      c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const w = c.measureText(txt).width + 10;
+      c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
+      c.fillStyle = '#fff'; c.fillText(txt, (X1 + X2) / 2, (Y1 + Y2) / 2);
+    }
+  }
+
+  // dimension lines for something next to the house: clear gap + offset along the house
+  gapLines(b) {
+    const hb = houseBounds(this.store.p);
+    if (!hb) return;
+    const [k, g] = gapSide(hb, b);
+    if (g < 0) return;
+    let lines;
+    if (k === 'bottom' || k === 'top') {
+      const yH = k === 'bottom' ? hb.y1 : hb.y0, yB = k === 'bottom' ? b.y0 : b.y1;
+      const mx = (b.x0 + b.x1) / 2, ym = (yH + yB) / 2;
+      lines = [[mx, yH, mx, yB], [hb.x0, ym, b.x0, ym]];
+    } else {
+      const xH = k === 'right' ? hb.x1 : hb.x0, xB = k === 'right' ? b.x0 : b.x1;
+      const my = (b.y0 + b.y1) / 2, xm = (xH + xB) / 2;
+      lines = [[xH, my, xB, my], [xm, hb.y0, xm, b.y0]];
+    }
+    this.dimLines(lines);
+  }
+  dimLines(lines) {
     const c = this.ctx;
     for (const [x1, y1, x2, y2] of lines) {
       const L = Math.hypot(x2 - x1, y2 - y1);

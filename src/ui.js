@@ -1,6 +1,6 @@
 // Left library panel + right properties panel.
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES } from './catalog.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -182,6 +182,15 @@ export class Props {
         this.select('Rodzaj', o.type, typeOpts, (v) => (o.type = v)),
         this.color('Kolor', o.color || def.color, (v) => (o.color = v), () => (o.color = null)),
         this.zoneDims(o),
+        o.type === 'water' ? this.actions(this.btn('Zamień na basen (z zaokrągleniem i obrzeżem)', () => {
+          const b = polyBounds(o.points), e = 0.3;
+          const it = makeItem('pool', +((b.x0 + b.x1) / 2).toFixed(3), +((b.y0 + b.y1) / 2).toFixed(3),
+            { w: +Math.max(1, b.x1 - b.x0 - 2 * e).toFixed(2), d: +Math.max(1, b.y1 - b.y0 - 2 * e).toFixed(2) });
+          this.store.remove(this.store.sel);
+          this.store.p.items.push(it);
+          this.store.sel = { kind: 'item', id: it.id };
+          this.done(); this.store.emit('select');
+        }, 'primary')) : null,
         el('div', { class: 'stat' }, el('span', {}, 'Powierzchnia'), el('b', { id: 'zoneArea' }, polyArea(o.points).toFixed(2).replace('.', ',') + ' m²')),
         el('div', { class: 'stat' }, el('span', {}, 'Wierzchołki'), el('b', {}, String(o.points.length))),
         el('p', { class: 'note' }, 'Przeciągnij narożnik, żeby zmienić rozmiar (prostokąt zostaje prostokątem, Shift = dowolny kształt). Przeciągnij środek, żeby przesunąć całą strefę.'),
@@ -218,9 +227,14 @@ export class Props {
     box.append(el('h3', {}, 'Wymiary'), el('div', { class: 'grid2' },
       f('Szerokość (←→)', () => b.x1 - b.x0, (v) => (b.x1 = b.x0 + Math.max(0.1, v))),
       f('Długość (↑↓)', () => b.y1 - b.y0, (v) => (b.y1 = b.y0 + Math.max(0.1, v)))));
-    if (hb) {
+    if (hb && !encloses(b, hb)) {
+      this.afterMove = () => { const nb = polyBounds(o.points); Object.assign(b, nb); };
+      box.append(this.gapFields(() => polyBounds(o.points), (dx, dy) => {
+        o.points = o.points.map(([x, y]) => [+(x + dx).toFixed(3), +(y + dy).toFixed(3)]);
+      }, ' strefy'));
+    } else if (hb) {
       box.append(el('h3', {}, 'Odległość od domu'),
-        el('p', { class: 'note' }, 'Od zewnętrznej krawędzi ścian do brzegu strefy. Wartość ujemna oznacza, że strefa kończy się przed tą ścianą domu.'),
+        el('p', { class: 'note' }, 'Strefa otacza dom. Liczone od zewnętrznej krawędzi ścian do granicy strefy.'),
         el('div', { class: 'grid2' },
           f('Z lewej', () => hb.x0 - b.x0, (v) => (b.x0 = Math.min(hb.x0 - v, b.x1 - 0.1))),
           f('Z prawej', () => b.x1 - hb.x1, (v) => (b.x1 = Math.max(hb.x1 + v, b.x0 + 0.1))),
@@ -230,20 +244,18 @@ export class Props {
     return box;
   }
 
-  // gap between the house and an outdoor item (pool, shed…), plus its offset along the house
-  itemHouseDist(o) {
+  // distance between the house and something standing next to it (pool, shed, terrace…)
+  // getB() -> current bounds, move(dx, dy) moves the object
+  gapFields(getB, move, extraNote = '') {
     const hb = houseBounds(this.store.p);
     if (!hb) return null;
-    const ib = itemBounds(o);
-    const gaps = { left: hb.x0 - ib.x1, right: ib.x0 - hb.x1, top: hb.y0 - ib.y1, bottom: ib.y0 - hb.y1 };
-    const side = Object.entries(gaps).sort((a, b) => b[1] - a[1])[0];
     const box = el('div', { class: 'dims' });
-    if (side[1] < 0) {
-      box.append(el('p', { class: 'note' }, 'Obiekt nachodzi na dom, więc odległość od domu nie jest liczona.'));
+    const [k, g0] = gapSide(hb, getB());
+    if (g0 < 0) {
+      box.append(el('h3', {}, 'Odległość od domu'), el('p', { class: 'note' }, 'Nachodzi na dom, więc odległość od domu nie jest liczona.'));
       return box;
     }
     const fields = [];
-    const move = (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); };
     const f = (label, get, set) => {
       const inp = el('input', { type: 'number', step: 0.05, inputmode: 'decimal', value: (Math.round(get() * 100) / 100).toString() });
       inp.addEventListener('input', () => {
@@ -251,17 +263,15 @@ export class Props {
         if (!isFinite(v)) return;
         set(v);
         for (const q of fields) if (q.inp !== inp) q.inp.value = (Math.round(q.get() * 100) / 100).toString();
-        const kx = this.host.querySelector('[data-k="X"]'), ky = this.host.querySelector('[data-k="Y"]');
-        if (kx) kx.value = fmt(o.x); if (ky) ky.value = fmt(o.y);
+        this.afterMove?.();
         this.live();
       });
       inp.addEventListener('change', () => this.done());
       fields.push({ inp, get });
       return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, el('em', {}, 'm')));
     };
-    const B = () => itemBounds(o);
+    const B = getB;
     const names = { left: 'na lewo od domu', right: 'na prawo od domu', top: 'nad domem (góra planu)', bottom: 'pod domem (dół planu)' };
-    const k = side[0];
     const gap = {
       left: [() => hb.x0 - B().x1, (v) => move(hb.x0 - B().x1 - v, 0)],
       right: [() => B().x0 - hb.x1, (v) => move(v - (B().x0 - hb.x1), 0)],
@@ -272,9 +282,18 @@ export class Props {
       ? f('Od górnej krawędzi domu', () => B().y0 - hb.y0, (v) => move(0, v - (B().y0 - hb.y0)))
       : f('Od lewej krawędzi domu', () => B().x0 - hb.x0, (v) => move(v - (B().x0 - hb.x0), 0));
     box.append(el('h3', {}, 'Odległość od domu'),
-      el('p', { class: 'note' }, `Obiekt jest ${names[k]}. Liczone od zewnętrznej ściany domu do krawędzi obiektu${o.type === 'pool' ? ' (z obrzeżem)' : ''}.`),
+      el('p', { class: 'note' }, `Leży ${names[k]}. Liczone od zewnętrznej ściany domu do najbliższej krawędzi${extraNote}.`),
       el('div', { class: 'grid2' }, f('Odstęp od domu', ...gap), along));
     return box;
+  }
+
+  itemHouseDist(o) {
+    this.afterMove = () => {
+      const kx = this.host.querySelector('[data-k="X"]'), ky = this.host.querySelector('[data-k="Y"]');
+      if (kx) kx.value = fmt(o.x); if (ky) ky.value = fmt(o.y);
+    };
+    return this.gapFields(() => itemBounds(o), (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); },
+      o.type === 'pool' ? ' obrzeża' : ' obiektu');
   }
 
   setWallLength(w, L) {
