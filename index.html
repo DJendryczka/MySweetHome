@@ -45,7 +45,7 @@
   </header>
 
   <main class="layout" id="layout" data-view="split">
-    <aside class="left panel" id="lib"></aside>
+    <aside class="left panel" id="libPanel"><div id="ulbox" class="ulbox"></div><div id="lib"></div></aside>
     <section class="views">
       <div class="pane p2d">
         <canvas id="plan"></canvas>
@@ -76,6 +76,7 @@
       <p data-i18n="new.text"></p>
       <div class="actions">
         <button class="btn" value="empty" data-i18n="new.empty">Tomt projekt</button>
+        <button class="btn" value="plan" data-i18n="new.fromPlan">Från planritning</button>
         <button class="btn" value="starter" data-i18n="new.starter">Exempel</button>
         <button class="btn" value="cancel" data-i18n="btn.cancel">Avbryt</button>
       </div>
@@ -171,6 +172,20 @@
     </div>
   </section>
 
+  <dialog id="dCalib">
+    <form id="calForm">
+      <h2 data-i18n="cal.title">Kalibrera skala</h2>
+      <p data-i18n="cal.text"></p>
+      <p class="note" id="calNow"></p>
+      <label class="field"><span data-i18n="cal.real">Verklig längd</span>
+        <div class="inp"><input id="calLen" type="number" step="0.01" min="0.01" inputmode="decimal" required><em>m</em></div></label>
+      <div class="actions dlgfoot">
+        <button class="btn" type="button" id="calCancel" data-i18n="btn.cancel">Avbryt</button>
+        <button class="btn primary" type="submit" data-i18n="cal.ok">Använd</button>
+      </div>
+    </form>
+  </dialog>
+  <input type="file" id="ulFile" accept="image/*,.pdf,application/pdf,.dxf,.dwg" hidden>
   <input type="file" id="file" accept=".json,application/json" hidden>
   <script type="module" src="/src/main.js"></script>
 </body>

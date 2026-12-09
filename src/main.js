@@ -4,6 +4,7 @@ import { Editor2D } from './editor2d.js';
 import { View3D } from './view3d.js';
 import { buildLibrary, markTool, Props } from './ui.js';
 import { setupCloud } from './cloudui.js';
+import { setupUnderlay } from './underlayui.js';
 import { t, applyStatic, setLang, onLang } from './i18n.js';
 
 applyStatic();
@@ -17,10 +18,11 @@ const editor = new Editor2D($('plan'), store);
 const view = new View3D($('v3d'), store);
 const props = new Props($('props'), store, editor);
 const lib = $('lib');
+const libPanel = $('libPanel');
 buildLibrary(lib, editor);
 
 editor.onStatus = (hint, coords) => { $('hint').textContent = hint; $('coords').textContent = coords; };
-editor.onTool = (tool, arg) => { markTool(lib, tool, arg); if (innerWidth <= 900) lib.classList.remove('open'); };
+editor.onTool = (tool, arg) => { markTool(lib, tool, arg); if (innerWidth <= 900) libPanel.classList.remove('open'); };
 editor.setTool('select');
 
 // ---------- store wiring ----------
@@ -49,6 +51,12 @@ store.emit('history');
 // ---------- cloud (Firebase) ----------
 const cloud = setupCloud(store, { onLoaded: () => { editor.fit(); view.fit(false); } });
 
+// ---------- floor-plan underlay ----------
+const underlay = setupUnderlay({
+  store, editor,
+  onNewFromPlan: async () => { const p = emptyProject(); if (!(await cloud.startProject(p))) store.load(p); },
+});
+
 // ---------- language ----------
 for (const sel of document.querySelectorAll('select.langsel')) sel.onchange = (e) => setLang(e.target.value);
 onLang(() => {
@@ -59,6 +67,7 @@ onLang(() => {
   editor.draw();
   view.rebuild();
   cloud.relang?.();
+  underlay.render();
 });
 
 // ---------- header ----------
@@ -68,8 +77,10 @@ $('bUndo').onclick = () => store.undo();
 $('bRedo').onclick = () => store.redo();
 
 $('bNew').onclick = () => $('dNew').showModal();
+document.querySelector('#dNew button[value="plan"]').addEventListener('click', () => underlay.pickForNew());
 $('dNew').addEventListener('close', async () => {
   const v = $('dNew').returnValue;
+  if (v === 'plan') return; // handled on click (the file picker needs the click itself)
   const p = v === 'empty' ? emptyProject() : v === 'starter' ? starterProject() : null;
   if (!p) return;
   if (!(await cloud.startProject(p))) store.load(p);
@@ -126,8 +137,8 @@ view.onWalkEnd = () => { $('walkhint').hidden = true; };
 $('b3Png').onclick = () => download(`${safeName()}_3d.png`, view.screenshot());
 
 // mobile drawers
-$('bLib').onclick = () => { $('lib').classList.toggle('open'); $('props').classList.remove('open'); };
-$('bProps').onclick = () => { $('props').classList.toggle('open'); $('lib').classList.remove('open'); };
+$('bLib').onclick = () => { libPanel.classList.toggle('open'); $('props').classList.remove('open'); };
+$('bProps').onclick = () => { $('props').classList.toggle('open'); libPanel.classList.remove('open'); };
 const topH = () => document.documentElement.style.setProperty('--top-h', document.querySelector('.top').offsetHeight + 'px');
 new ResizeObserver(topH).observe(document.querySelector('.top'));
 

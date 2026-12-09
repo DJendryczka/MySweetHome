@@ -12,6 +12,8 @@ Edytor domu i działki w przeglądarce. Rysujesz w 2D, a obok od razu widzisz mo
 - **Zapis**: projekt zapisuje się automatycznie w przeglądarce, a do pliku `.json` przyciskiem Zapisz. Otwórz wczytuje taki plik.
 - Cofnij i ponów (Ctrl+Z / Ctrl+Y).
 
+- **Podkład z rzutu**: wczytujesz obraz (JPG/PNG), PDF albo DXF z programu CAD, kalibrujesz skalę dwoma kliknięciami i odrysowujesz ściany. DXF ma prawdziwe wymiary, a ściany przyciągają się do jego linii. Podkład zapisuje się lokalnie na urządzeniu (IndexedDB). Opcja „Nowy → Z rzutu” zaczyna projekt od razu od podkładu.
+
 ## Skróty klawiszowe
 
 | Klawisz | Działanie |

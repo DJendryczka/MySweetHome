@@ -131,6 +131,7 @@ export function normalize(p) {
   const e = emptyProject();
   const out = { ...e, ...p, settings: { ...e.settings, ...(p.settings || {}) } };
   for (const k of ['walls', 'openings', 'items', 'zones']) out[k] = Array.isArray(p[k]) ? p[k] : [];
+  if (!out.uid) out.uid = newId('p'); // stable key for things kept outside the project (underlay)
   const wallIds = new Set(out.walls.map((w) => w.id));
   out.openings = out.openings.filter((o) => wallIds.has(o.wallId));
   return out;
@@ -146,6 +147,7 @@ export class Store {
     this.redoStack = [];
     this.last = JSON.stringify(this.p);
     this.listeners = new Set();
+    this.persist(); // keeps a newly assigned uid
   }
   on(fn) { this.listeners.add(fn); }
   emit(kind, source) { for (const fn of this.listeners) fn(kind, source); }

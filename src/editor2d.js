@@ -36,6 +36,10 @@ export class Editor2D {
     this.pointers = new Map();
     this.onStatus = () => {};
     this.onTool = () => {};
+    this.ul = null; // floor-plan underlay (see underlay.js)
+    this.ulImg = null;
+    this.onCalib = () => {};
+    this.onUlChange = () => {};
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas.parentElement);
@@ -46,6 +50,47 @@ export class Editor2D {
     canvas.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
     canvas.addEventListener('dblclick', () => this.finishDraft());
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // ---------- underlay ----------
+  setUnderlay(u) {
+    this.ul = u || null;
+    this.ulImg = null;
+    if (u?.kind === 'image') {
+      const img = new Image();
+      img.onload = () => { this.ulImg = img; this.draw(); };
+      img.src = u.src;
+    }
+    this.draw();
+  }
+  fitUnderlay() {
+    const u = this.ul;
+    if (!u) return;
+    const w = u.w * u.mpp, h = u.h * u.mpp, pad = 1;
+    this.scale = Math.min(this.W / (w + pad * 2), this.H / (h + pad * 2));
+    this.ox = this.W / 2 - (u.x + w / 2) * this.scale;
+    this.oy = this.H / 2 - (u.y + h / 2) * this.scale;
+    this.draw();
+  }
+  drawUnderlay() {
+    const c = this.ctx, u = this.ul;
+    c.save();
+    c.globalAlpha = u.opacity ?? 0.5;
+    if (u.kind === 'image' && this.ulImg) {
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(this.ulImg, this.sx(u.x), this.sy(u.y), u.w * u.mpp * this.scale, u.h * u.mpp * this.scale);
+    } else if (u.kind === 'vector') {
+      const k = u.mpp * this.scale, ox = this.sx(u.x), oy = this.sy(u.y), sg = u.segs;
+      c.strokeStyle = '#2f5d8a'; c.lineWidth = 1;
+      c.beginPath();
+      for (let i = 0; i < sg.length; i += 4) { c.moveTo(ox + sg[i] * k, oy + sg[i + 1] * k); c.lineTo(ox + sg[i + 2] * k, oy + sg[i + 3] * k); }
+      c.stroke();
+    }
+    if (this.tool === 'ulmove') {
+      c.globalAlpha = 1; c.strokeStyle = ACC; c.lineWidth = 2; c.setLineDash([6, 4]);
+      c.strokeRect(this.sx(u.x), this.sy(u.y), u.w * u.mpp * this.scale, u.h * u.mpp * this.scale);
+    }
+    c.restore();
   }
 
   // ---------- view ----------
@@ -95,7 +140,7 @@ export class Editor2D {
   // ---------- tools ----------
   setTool(tool, arg = null) {
     this.tool = tool; this.toolArg = arg; this.draft = null; this.typed = '';
-    this.cv.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+    this.cv.style.cursor = tool === 'select' ? 'default' : tool === 'ulmove' ? 'move' : 'crosshair';
     this.onTool(tool, arg);
     this.status();
     this.draw();
@@ -103,7 +148,8 @@ export class Editor2D {
   status() {
     const m = this.mouse, t = this.tool;
     const key = t === 'fence' || t === 'hedge' ? 'wall' : ['door', 'window', 'slide'].includes(t) ? 'opening' : t;
-    let s = ['select', 'wall', 'zone', 'opening', 'item'].includes(key) ? tr('h.' + key) : '';
+    let s = ['select', 'wall', 'zone', 'opening', 'item', 'ulmove'].includes(key) ? tr('h.' + key)
+      : key === 'calib' ? tr(this.draft ? 'h.calib2' : 'h.calib1') : '';
     if (this.typed) s = tr('h.typed', { v: this.typed });
     this.onStatus(s, `x ${num(m.x)}  y ${num(m.y)} m`);
   }
@@ -115,6 +161,13 @@ export class Editor2D {
       for (const [x, y, end] of [[w.x1, w.y1, 1], [w.x2, w.y2, 2]]) {
         if (exclude && exclude.some((e) => e.w === w && e.end === end)) continue;
         const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bd) { bd = d; best = { x, y, snapped: true }; }
+      }
+    }
+    if (!best && this.ul?.visible && this.ul.kind === 'vector') {
+      const u = this.ul, sg = u.segs;
+      for (let i = 0; i < sg.length; i += 2) {
+        const x = u.x + sg[i] * u.mpp, y = u.y + sg[i + 1] * u.mpp, d = Math.hypot(p.x - x, p.y - y);
         if (d < bd) { bd = d; best = { x, y, snapped: true }; }
       }
     }
@@ -199,6 +252,20 @@ export class Editor2D {
     }
     if (e.button === 2) { this.finishDraft(); return; }
     const t = this.tool, s = this.store;
+
+    if (t === 'calib') {
+      const q = this.snap(p, this.draft?.pts[0], e.shiftKey);
+      if (!this.draft) { this.draft = { pts: [q] }; this.status(); this.draw(); return; }
+      const a = this.draft.pts[0];
+      this.draft = null;
+      this.setTool('select');
+      if (Math.hypot(q.x - a.x, q.y - a.y) > 0.01) this.onCalib(a, q);
+      return;
+    }
+    if (t === 'ulmove') {
+      if (this.ul) this.drag = { type: 'ul', p0: p, x0: this.ul.x, y0: this.ul.y, moved: false };
+      return;
+    }
 
     if (t === 'select') {
       const h = this.handleAt(p);
@@ -314,6 +381,11 @@ export class Editor2D {
       if (d.type === 'pan') { this.ox = d.ox + p.sx - d.sx; this.oy = d.oy + p.sy - d.sy; this.draw(); return; }
       d.moved = true;
       const g = (v) => (this.snapOn ? Math.round(v / this.grid) * this.grid : v);
+      if (d.type === 'ul') {
+        this.ul.x = d.x0 + p.x - d.p0.x; this.ul.y = d.y0 + p.y - d.p0.y;
+        this.draw();
+        return;
+      }
       if (d.type === 'item') {
         d.it.x = +g(d.x0 + p.x - d.p0.x).toFixed(3); d.it.y = +g(d.y0 + p.y - d.p0.y).toFixed(3);
       } else if (d.type === 'rotate') {
@@ -364,6 +436,7 @@ export class Editor2D {
     const d = this.drag;
     if (d && d.type === 'pinch') { if (this.pointers.size < 2) this.drag = null; return; }
     this.drag = null;
+    if (d && d.type === 'ul') { this.onUlChange(); return; }
     if (d && d.moved) {
       // keep openings inside shortened walls
       for (const o of this.store.p.openings) {
@@ -461,6 +534,8 @@ export class Editor2D {
       if (isSel('zone', z.id)) { c.strokeStyle = ACC; c.lineWidth = 2.5; c.stroke(); }
     }
 
+    if (this.ul?.visible) this.drawUnderlay();
+
     // items (floor level first, elevated after with dashed outline)
     const items = [...s.items].sort((a, b) => (a.elev || 0) - (b.elev || 0));
     for (const it of items) this.drawItem(it, isSel('item', it.id));
@@ -525,6 +600,15 @@ export class Editor2D {
         const t = WALL_KINDS[this.tool].t;
         c.globalAlpha = 0.55; this.drawWall({ x1: last.x, y1: last.y, x2: end.x, y2: end.y, t, kind: this.tool }, false); c.globalAlpha = 1;
         this.dimLabel(last.x, last.y, end.x, end.y, t);
+      }
+      this.cross(q);
+    }
+    if (this.tool === 'calib') {
+      const a = this.draft?.pts[0], q = this.snap(m, a, this.shiftDown);
+      if (a) {
+        c.strokeStyle = '#d0342c'; c.lineWidth = 2; c.setLineDash([8, 5]);
+        c.beginPath(); c.moveTo(this.sx(a.x), this.sy(a.y)); c.lineTo(this.sx(q.x), this.sy(q.y)); c.stroke(); c.setLineDash([]);
+        this.handle(a.x, a.y);
       }
       this.cross(q);
     }
