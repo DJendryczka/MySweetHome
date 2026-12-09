@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // >>> Wpisz tu swój adres Google (małymi literami) – administrator <<<
-    function adminEmail() { return 'ADMIN_EMAIL'; }
+    function adminEmail() { return 'dariusz.jendryczka@gmail.com'; }
 
     function signedIn() {
       return request.auth != null && request.auth.token.email_verified == true;
