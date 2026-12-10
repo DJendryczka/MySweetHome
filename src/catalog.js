@@ -36,6 +36,27 @@ function legs(g, w, d, h, color, t = 0.04, inset = 0.03) {
 }
 
 const CAB = '#ece8df', TOP = '#3a3a3a', DARKWOOD = '#5a3e2a', WHITE = '#f7f7f5';
+// flames: glowing cones and a warm light
+const FLAME = new THREE.MeshStandardMaterial({ color: 0xffa040, emissive: 0xff5a00, emissiveIntensity: 1.6 });
+const FLAME_CORE = new THREE.MeshStandardMaterial({ color: 0xfff1a0, emissive: 0xffc240, emissiveIntensity: 1.8 });
+function fire(g, x, y, z, width, height) {
+  const n = Math.max(3, Math.round(width / 0.09));
+  for (let i = 0; i < n; i++) {
+    const f = i / (n - 1) - 0.5, hh = height * (0.55 + 0.45 * Math.cos(f * Math.PI)) * (0.8 + ((i * 37) % 10) / 40);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(width / n * 0.7, hh, 8), FLAME);
+    c.position.set(x + f * width, y + hh / 2, z); g.add(c);
+    const k = new THREE.Mesh(new THREE.ConeGeometry(width / n * 0.35, hh * 0.6, 8), FLAME_CORE);
+    k.position.set(x + f * width, y + hh * 0.3, z + 0.01); g.add(k);
+  }
+  const light = new THREE.PointLight(0xff8a3c, 2.2, 5, 1.6);
+  light.position.set(x, y + height * 0.5, z + 0.35); g.add(light);
+}
+export const FIRE_STYLES = { modern: 0, classic: 0, stove: 0 };
+export const FIRE_DEFAULTS = {
+  modern: { w: 1.4, d: 0.45, h: 2.5, color: '#dcd8d1' },
+  classic: { w: 1.6, d: 0.6, h: 2.5, color: '#9b4a2c' },
+  stove: { w: 0.55, d: 0.5, h: 2.5, color: '#232323' },
+};
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 const GLASS_2SIDED = GLASS.clone(); GLASS_2SIDED.side = THREE.DoubleSide;
 // quarter-round outline: corner at back-left (-w/2, -d/2), rounded towards the front-right; inset in metres.
@@ -346,6 +367,53 @@ export const CATALOG = [
       B(g, w * 0.2, h * 0.7, 0.01, w * 0.36, h * 0.15, d / 2, '#9aa3ab');
     },
   },
+  {
+    type: 'fireplace', name: 'Kominek', cat: 'in', w: 1.4, d: 0.45, h: 2.5, color: '#dcd8d1',
+    props: { style: 'modern' },
+    build(g, it) {
+      const { w, d, h, color } = it, style = it.style || 'modern';
+      if (style === 'classic') {
+        // brick surround with an arched opening, mantel shelf, hearth and a brick chimney breast
+        const mh = Math.min(1.15, h * 0.5), mortar = shade(color, 0.72);
+        B(g, w, mh, d, 0, 0, 0, color);
+        B(g, w * 0.78, h - mh, d * 0.75, 0, mh, -d * 0.125, color);
+        for (let y = 0.15; y < h; y += 0.15) {
+          if (y < mh) B(g, w + 0.004, 0.012, d + 0.004, 0, y, 0, mortar);
+          else B(g, w * 0.78 + 0.004, 0.012, d * 0.75 + 0.004, 0, y, -d * 0.125, mortar);
+        }
+        const ow = w * 0.52, oh = mh * 0.55, r = ow / 2;
+        B(g, ow, oh, 0.02, 0, 0.12, d / 2 + 0.001, '#171210');
+        const arch = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.02, 24, 1, false, -Math.PI / 2, Math.PI), mat('#171210'));
+        arch.rotation.x = -Math.PI / 2; arch.position.set(0, 0.12 + oh, d / 2 + 0.002); g.add(arch);
+        B(g, w + 0.16, 0.08, d + 0.14, 0, mh, 0.04, '#5a3e2a');
+        B(g, w + 0.3, 0.05, d * 0.5 + 0.4, 0, 0, d / 2 + 0.2 - d * 0.25, '#6f6f6f');
+        for (const [x, rot] of [[-0.06, 0.3], [0.07, -0.25]]) {
+          const log = Cyl(g, 0.045, 0.045, ow * 0.7, x, 0.15, d / 2 + 0.05, '#5b3a22', 10);
+          log.rotation.z = Math.PI / 2; log.rotation.y = rot; log.position.y = 0.17;
+        }
+        fire(g, 0, 0.2, d / 2 + 0.05, ow * 0.6, Math.min(0.32, oh * 0.6));
+      } else if (style === 'stove') {
+        // freestanding wood stove with a glass door and a flue pipe to the ceiling
+        const bh = Math.min(1.1, h * 0.45), black = '#232323';
+        B(g, w, bh, d, 0, 0.06, 0, black);
+        for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, 0.04, 0.06, 0.04, x * (w / 2 - 0.05), 0, z * (d / 2 - 0.05), black);
+        B(g, w * 0.7, bh * 0.5, 0.012, 0, 0.06 + bh * 0.25, d / 2, '#3a2a20');
+        fire(g, 0, 0.06 + bh * 0.27, d / 2 - 0.08, w * 0.5, bh * 0.38);
+        B(g, w * 0.78, 0.02, 0.02, 0, 0.06 + bh * 0.77, d / 2 + 0.01, '#555');
+        Cyl(g, 0.075, 0.075, Math.max(0.1, h - bh - 0.06), 0, bh + 0.06, -d * 0.1, black, 16);
+        B(g, w + 0.2, 0.01, d + 0.3, 0, 0, 0.1, '#4b4b4b');
+      } else {
+        // modern: plastered column to the ceiling, wide glass firebox, dark stone bench
+        B(g, w, h, d, 0, 0, 0, color);
+        const fw = w * 0.82, fy = 0.55, fh = 0.42;
+        B(g, fw + 0.06, fh + 0.06, 0.02, 0, fy - 0.03, d / 2 + 0.001, '#1b1b1b');
+        B(g, fw, fh, 0.012, 0, fy, d / 2 + 0.012, '#0d0d0d');
+        fire(g, 0, fy + 0.05, d / 2 + 0.03, fw * 0.85, fh * 0.75);
+        const glass = B(g, fw, fh, 0.005, 0, fy, d / 2 + 0.06, GLASS); glass.castShadow = false;
+        B(g, w + 0.8, 0.38, d + 0.12, 0.4, 0, 0.06, '#3b3836');
+      }
+    },
+  },
   // ---- new kitchen / bathroom pieces ----
   {
     type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
@@ -611,6 +679,7 @@ named(ZONE_TYPES, 'zone.');
 named(WALL_KINDS, 'wall.');
 named(OPENING_TYPES, 'open.');
 for (const k of Object.keys(POOL_SHAPES)) Object.defineProperty(POOL_SHAPES, k, { get: () => t('shape.' + k), enumerable: true, configurable: true });
+for (const k of Object.keys(FIRE_STYLES)) Object.defineProperty(FIRE_STYLES, k, { get: () => t('fire.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(FENCE_STYLES)) Object.defineProperty(FENCE_STYLES, k, { get: () => t('fs.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(STAIR_STYLES)) Object.defineProperty(STAIR_STYLES, k, { get: () => t('stair.' + k), enumerable: true, configurable: true });
 for (const k of Object.keys(RAILINGS)) Object.defineProperty(RAILINGS, k, { get: () => t('rail.' + k), enumerable: true, configurable: true });

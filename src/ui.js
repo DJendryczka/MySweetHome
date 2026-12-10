@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS } from './catalog.js';
 import { t, num } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
@@ -76,7 +76,7 @@ export function buildLibrary(host, editor) {
 }
 
 const GROUPS_IN = [
-  ['living', ['sofa', 'sofa-kk', 'sofa-corner', 'armchair', 'armchair-kk', 'coffee-table', 'tv-bench', 'tv', 'bookshelf', 'side-table', 'rug', 'rug-stripes', 'floor-lamp', 'plant']],
+  ['living', ['fireplace', 'sofa', 'sofa-kk', 'sofa-corner', 'armchair', 'armchair-kk', 'coffee-table', 'tv-bench', 'tv', 'bookshelf', 'side-table', 'rug', 'rug-stripes', 'floor-lamp', 'plant']],
   ['dining', ['table', 'round-table', 'chair', 'bar-stool', 'dresser']],
   ['kitchen', ['counter', 'counter-corner', 'sink-counter', 'stove-counter', 'dishwasher', 'oven-tower', 'tall-cabinet', 'wall-cabinet', 'fridge', 'island', 'microwave', 'bar-stool']],
   ['bedroom', ['bed', 'bed-kk', 'nightstand', 'wardrobe', 'dresser', 'rug', 'floor-lamp']],
@@ -178,6 +178,7 @@ export class Props {
           o.type = v;
           if (CATALOG_BY[v].shape === 'quarter') { const m = Math.max(o.w, o.d); o.w = o.d = +Math.min(m, 1.6).toFixed(2); }
         }) : null,
+        o.type === 'fireplace' ? this.select(t('p.fireStyle'), o.style || 'modern', FIRE_STYLES, (v) => { o.style = v; Object.assign(o, FIRE_DEFAULTS[v]); }) : null,
         ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
         o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
         o.type === 'stairs' ? this.select(t('p.railing'), o.railing || 'none', RAILINGS, (v) => (o.railing = v)) : null,
