@@ -40,7 +40,7 @@ export function buildLibrary(host, editor) {
     const grid = el('div', { class: 'lib' });
     for (const d of CATALOG.filter((c) => c.cat === cat)) {
       grid.append(el('button', { class: 'libitem', 'data-tool': 'item', 'data-arg': d.type, onclick: () => editor.setTool('item', d.type) },
-        el('i', { class: d.round ? 'round' : '', style: `background:${d.color}` }), d.name));
+        el('i', { class: d.round ? 'round' : '', style: `background:${d.color2d || d.color}` }), d.name));
     }
     if (cat === 'out') {
       grid.append(el('button', { class: 'libitem', 'data-tool': 'zone', 'data-arg': 'deck', onclick: () => editor.setTool('zone', 'deck') },

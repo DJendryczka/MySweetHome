@@ -900,7 +900,7 @@ export class Editor2D {
     const X = this.sx(it.x), Y = this.sy(it.y), w = it.w * this.scale, d = it.d * this.scale;
     c.save();
     c.translate(X, Y); c.rotate((it.rot * Math.PI) / 180);
-    c.fillStyle = it.color || '#999';
+    c.fillStyle = (def.color2d && (!it.color || it.color.toLowerCase() === '#ffffff') ? def.color2d : it.color) || '#999';
     c.strokeStyle = selected ? ACC : 'rgba(0,0,0,.55)';
     c.lineWidth = selected ? 2.5 : 1;
     if ((it.elev || 0) >= 1.2) c.setLineDash([5, 3]);
@@ -917,7 +917,13 @@ export class Editor2D {
       return;
     }
     c.beginPath();
-    if (def.round) c.ellipse(0, 0, w / 2, d / 2, 0, 0, Math.PI * 2); else c.rect(-w / 2, -d / 2, w, d);
+    if (def.round) c.ellipse(0, 0, w / 2, d / 2, 0, 0, Math.PI * 2);
+    else if (def.shape === 'L') {
+      const k = def.leg(it.w, it.d) * this.scale;
+      c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.lineTo(w / 2, -d / 2 + k); c.lineTo(-w / 2 + k, -d / 2 + k); c.lineTo(-w / 2 + k, d / 2); c.lineTo(-w / 2, d / 2); c.closePath();
+    }
+    else if (def.shape === 'quarter') { c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.ellipse(-w / 2, -d / 2, w, d, 0, 0, Math.PI / 2); c.closePath(); }
+    else c.rect(-w / 2, -d / 2, w, d);
     c.globalAlpha *= (it.elev || 0) >= 1.2 ? 0.35 : it.type === 'rug' ? 0.6 : 0.9;
     c.fill();
     c.globalAlpha = 1;

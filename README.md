@@ -71,4 +71,4 @@ Klucze z `firebase-config.js` nie są tajne. Dostępu do danych pilnują reguły
 
 ## Modele 3D
 
-Meble pochodzą z **Kenney Furniture Kit** (www.kenney.nl), licencja CC0. Używane pliki `.glb` są w `public/models/kenney`, a cała paczka w `assets-src`. Model rozciąga się do wymiarów obiektu z panelu, a kolor z panelu przemalowuje tapicerkę albo drewno. Obiekty bez modelu (np. szafa, schody, ogród) są rysowane w kodzie (`src/catalog.js`).
+Prawie wszystkie meble i obiekty są rysowane w kodzie (`src/catalog.js`), więc dają się dowolnie rozciągać i kolorować. Kilka pozycji („z poduszkami”, „z ramą”, dywan w paski) to modele z **KayKit Furniture Bits** (www.kaylousberg.com), licencja CC0. Leżą w `public/models/kaykit`, a kolor z panelu przyciemnia lub zabarwia całą ich teksturę. Pełne paczki źródłowe (KayKit i Kenney) są w `assets-src`.

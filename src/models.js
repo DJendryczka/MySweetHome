@@ -1,4 +1,4 @@
-// Ready-made 3D models (Kenney Furniture Kit, CC0 – www.kenney.nl) loaded from public/models/kenney.
+// Ready-made 3D models (KayKit Furniture Bits, CC0 – www.kaylousberg.com) loaded from public/models.
 // Every model is normalised (centred on x/z, standing on y = 0, front towards +z like our own items)
 // and then stretched to the item's width / depth / height. Named materials can be tinted with the
 // item's colour, so the colour picker in the panel keeps working.
@@ -11,8 +11,8 @@ let loading = null;
 export function preloadModels(names, onReady) {
   if (loading) return loading;
   const loader = new GLTFLoader();
-  const base = import.meta.env.BASE_URL + 'models/kenney/';
-  loading = Promise.all([...new Set(names)].map((n) => loader.loadAsync(base + n + '.glb')
+  const base = import.meta.env.BASE_URL + 'models/';
+  loading = Promise.all([...new Set(names)].map((n) => loader.loadAsync(base + n)
     .then((g) => {
       const scene = g.scene;
       const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
@@ -44,7 +44,10 @@ export function modelInstance(def, it) {
   const g = m.scene.clone(true);
   const s = m.size;
   g.scale.set(it.w / Math.max(s.x, 1e-3), it.h / Math.max(s.y, 1e-3), it.d / Math.max(s.z, 1e-3));
-  if (def.tint?.length && it.color) {
+  if (def.tint === '*' && it.color && it.color.toLowerCase() !== '#ffffff') {
+    // textured models: the colour multiplies the whole texture
+    g.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((x) => tint(x, it.color, 1)) : tint(o.material, it.color, 1); });
+  } else if (Array.isArray(def.tint) && def.tint.length && it.color) {
     g.traverse((o) => {
       if (!o.isMesh) return;
       const swap = (mat) => {

@@ -36,6 +36,18 @@ function legs(g, w, d, h, color, t = 0.04, inset = 0.03) {
 }
 
 const CAB = '#ece8df', TOP = '#3a3a3a', DARKWOOD = '#5a3e2a', WHITE = '#f7f7f5';
+const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+const GLASS_2SIDED = GLASS.clone(); GLASS_2SIDED.side = THREE.DoubleSide;
+// quarter-round outline: corner at back-left (-w/2, -d/2), rounded towards the front-right; inset in metres.
+// Shape y is -z, so after rotating -90° around x it lies on the floor the right way round.
+export function quarterShape(w, d, inset = 0) {
+  const s = new THREE.Shape(), x0 = -w / 2 + inset, z0 = -d / 2 + inset, rx = Math.max(0.05, w - 2 * inset), rz = Math.max(0.05, d - 2 * inset);
+  s.moveTo(x0, -z0);
+  s.lineTo(x0 + rx, -z0);
+  s.absellipse(x0, -z0, rx, rz, 0, -Math.PI / 2, true, 0);
+  s.lineTo(x0, -z0);
+  return s;
+}
 
 function seat(g, { w, d, h, color }) {
   const sh = Math.min(0.42, h * 0.5);
@@ -57,10 +69,10 @@ function table(g, { w, d, h, color }) {
 
 export const CATALOG = [
   // ---- inside ----
-  { type: 'sofa', model: 'loungeSofa', tint: ['carpet'], name: 'Sofa', cat: 'in', w: 2.0, d: 0.9, h: 0.85, color: '#677788', build: seat },
-  { type: 'armchair', model: 'loungeChair', tint: ['carpet'], name: 'Fotel', cat: 'in', w: 0.85, d: 0.85, h: 0.85, color: '#677788', build: seat },
+  { type: 'sofa', name: 'Sofa', cat: 'in', w: 2.0, d: 0.9, h: 0.85, color: '#677788', build: seat },
+  { type: 'armchair', name: 'Fotel', cat: 'in', w: 0.85, d: 0.85, h: 0.85, color: '#677788', build: seat },
   {
-    type: 'bed', model: 'bedDouble', tint: ['carpet'], name: 'Łóżko podwójne', cat: 'in', w: 1.6, d: 2.0, h: 0.56, color: '#9fb3c8',
+    type: 'bed', name: 'Łóżko podwójne', cat: 'in', w: 1.6, d: 2.0, h: 0.56, color: '#9fb3c8',
     build(g, { w, d, color }) {
       B(g, w, 0.4, d, 0, 0, 0, '#c8bfb2');
       B(g, w - 0.04, 0.14, d - 0.04, 0, 0.4, 0, WHITE);
@@ -71,11 +83,11 @@ export const CATALOG = [
     },
   },
   {
-    type: 'bed-single', model: 'bedSingle', tint: ['carpet'], name: 'Łóżko pojedyncze', cat: 'in', w: 0.9, d: 2.0, h: 0.56, color: '#b5c7a3',
+    type: 'bed-single', name: 'Łóżko pojedyncze', cat: 'in', w: 0.9, d: 2.0, h: 0.56, color: '#b5c7a3',
     build(g, it) { CATALOG_BY.bed.build(g, it); },
   },
   {
-    type: 'nightstand', model: 'cabinetBedDrawerTable', tint: ['wood'], name: 'Szafka nocna', cat: 'in', w: 0.45, d: 0.4, h: 0.5, color: '#9a6a45',
+    type: 'nightstand', name: 'Szafka nocna', cat: 'in', w: 0.45, d: 0.4, h: 0.5, color: '#9a6a45',
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w * 0.7, 0.02, 0.01, 0, h * 0.6, d / 2, DARKWOOD); },
   },
   {
@@ -87,14 +99,14 @@ export const CATALOG = [
     },
   },
   {
-    type: 'dresser', model: 'bookcaseClosedWide', tint: ['wood'], name: 'Komoda', cat: 'in', w: 1.0, d: 0.45, h: 0.8, color: '#9a6a45',
+    type: 'dresser', name: 'Komoda', cat: 'in', w: 1.0, d: 0.45, h: 0.8, color: '#9a6a45',
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       for (let i = 1; i < 3; i++) B(g, w - 0.04, 0.01, 0.01, 0, (h / 3) * i, d / 2, DARKWOOD);
     },
   },
   {
-    type: 'bookshelf', model: 'bookcaseOpen', tint: ['wood'], name: 'Regał', cat: 'in', w: 0.8, d: 0.3, h: 2.0, color: '#b08865',
+    type: 'bookshelf', name: 'Regał', cat: 'in', w: 0.8, d: 0.3, h: 2.0, color: '#b08865',
     build(g, { w, d, h, color }) {
       B(g, 0.03, h, d, -w / 2 + 0.015, 0, 0, color); B(g, 0.03, h, d, w / 2 - 0.015, 0, 0, color);
       B(g, w, h, 0.02, 0, 0, -d / 2 + 0.01, color);
@@ -102,44 +114,44 @@ export const CATALOG = [
       for (let i = 0; i <= n; i++) B(g, w, 0.025, d, 0, Math.min(i * (h / n), h - 0.025), 0, color);
     },
   },
-  { type: 'table', model: 'table', tint: ['wood'], name: 'Stół', cat: 'in', w: 1.6, d: 0.9, h: 0.75, color: '#9a6a45', build: table },
+  { type: 'table', name: 'Stół', cat: 'in', w: 1.6, d: 0.9, h: 0.75, color: '#9a6a45', build: table },
   {
-    type: 'chair', model: 'chair', tint: ['wood'], name: 'Krzesło', cat: 'in', w: 0.45, d: 0.45, h: 0.9, color: '#9a6a45',
+    type: 'chair', name: 'Krzesło', cat: 'in', w: 0.45, d: 0.45, h: 0.9, color: '#9a6a45',
     build(g, { w, d, h, color }) {
       B(g, w, 0.04, d, 0, 0.43, 0, color);
       legs(g, w, d, 0.43, DARKWOOD, 0.035, 0.01);
       B(g, w, h - 0.47, 0.04, 0, 0.47, -d / 2 + 0.02, color);
     },
   },
-  { type: 'desk', model: 'desk', tint: ['wood'], name: 'Biurko', cat: 'in', w: 1.2, d: 0.6, h: 0.75, color: '#e0dbd2', build: table },
-  { type: 'coffee-table', model: 'tableCoffee', tint: ['wood'], name: 'Stolik kawowy', cat: 'in', w: 1.0, d: 0.6, h: 0.44, color: '#9a6a45', build: table },
+  { type: 'desk', name: 'Biurko', cat: 'in', w: 1.2, d: 0.6, h: 0.75, color: '#e0dbd2', build: table },
+  { type: 'coffee-table', name: 'Stolik kawowy', cat: 'in', w: 1.0, d: 0.6, h: 0.44, color: '#9a6a45', build: table },
   {
-    type: 'tv-bench', model: 'cabinetTelevision', tint: ['wood'], name: 'Szafka RTV', cat: 'in', w: 1.6, d: 0.4, h: 0.5, color: '#3d3a36',
+    type: 'tv-bench', name: 'Szafka RTV', cat: 'in', w: 1.6, d: 0.4, h: 0.5, color: '#3d3a36',
     build(g, { w, d, h, color }) { B(g, w, h - 0.08, d, 0, 0.08, 0, color); legs(g, w, d, 0.08, '#222', 0.03); },
   },
   {
-    type: 'tv', model: 'televisionModern', tint: [], name: 'Telewizor', cat: 'in', w: 1.2, d: 0.08, h: 0.7, color: '#111111', elev: 0.6,
+    type: 'tv', name: 'Telewizor', cat: 'in', w: 1.2, d: 0.08, h: 0.7, color: '#111111', elev: 0.6,
     build(g, { w, d, h, color }) { B(g, w, h, Math.min(d, 0.05), 0, 0, 0, color); },
   },
   {
-    type: 'rug', model: 'rugRectangle', tint: ['carpet'], name: 'Dywan', cat: 'in', w: 2.0, d: 1.4, h: 0.01, color: '#b7a68e',
+    type: 'rug', name: 'Dywan', cat: 'in', w: 2.0, d: 1.4, h: 0.01, color: '#b7a68e',
     build(g, { w, d, color }) { const m = B(g, w, 0.01, d, 0, 0.005, 0, color); m.castShadow = false; },
   },
   {
-    type: 'plant', model: 'pottedPlant', tint: ['plant'], name: 'Roślina', cat: 'in', w: 0.45, d: 0.45, h: 1.1, color: '#3f7d3a', round: true,
+    type: 'plant', name: 'Roślina', cat: 'in', w: 0.45, d: 0.45, h: 1.1, color: '#3f7d3a', round: true,
     build(g, { w, h, color }) {
       Cyl(g, w * 0.36, w * 0.27, h * 0.32, 0, 0, 0, '#a0522d');
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(w * 0.9, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
       m.position.y = h * 0.62; m.scale.y = (h * 0.7) / (w * 1.8); m.castShadow = true; g.add(m);
     },
   },
-  { type: 'counter', model: 'kitchenCabinet', tint: ['wood'], name: 'Szafka kuchenna', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB, build: counter },
+  { type: 'counter', name: 'Szafka kuchenna', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB, build: counter },
   {
-    type: 'sink-counter', model: 'kitchenSink', tint: ['wood'], name: 'Zlewozmywak', cat: 'in', w: 0.8, d: 0.6, h: 0.9, color: CAB,
+    type: 'sink-counter', name: 'Zlewozmywak', cat: 'in', w: 0.8, d: 0.6, h: 0.9, color: CAB,
     build(g, it) { counter(g, it); B(g, it.w * 0.7, 0.01, it.d * 0.6, 0, it.h, 0, '#b8bdc1'); },
   },
   {
-    type: 'stove-counter', model: 'kitchenStove', tint: ['wood'], name: 'Kuchenka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
+    type: 'stove-counter', name: 'Kuchenka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
     build(g, it) {
       counter(g, it);
       const s = Math.min(it.w, it.d) * 0.85;
@@ -148,20 +160,20 @@ export const CATALOG = [
     },
   },
   {
-    type: 'tall-cabinet', model: 'kitchenFridgeBuiltIn', tint: ['wood'], name: 'Słupek kuchenny', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
+    type: 'tall-cabinet', name: 'Słupek kuchenny', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.42, d / 2, '#bdb7ab'); },
   },
   {
-    type: 'wall-cabinet', model: 'kitchenCabinetUpper', tint: ['wood'], name: 'Szafka wisząca', cat: 'in', w: 0.6, d: 0.35, h: 0.7, color: CAB, elev: 1.45,
+    type: 'wall-cabinet', name: 'Szafka wisząca', cat: 'in', w: 0.6, d: 0.35, h: 0.7, color: CAB, elev: 1.45,
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); },
   },
   {
-    type: 'fridge', model: 'kitchenFridgeLarge', tint: [], name: 'Lodówka', cat: 'in', w: 0.6, d: 0.65, h: 1.85, color: '#e8eaec',
+    type: 'fridge', name: 'Lodówka', cat: 'in', w: 0.6, d: 0.65, h: 1.85, color: '#e8eaec',
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.62, d / 2, '#c2c6ca'); },
   },
-  { type: 'island', model: 'kitchenBar', tint: ['wood'], name: 'Wyspa kuchenna', cat: 'in', w: 1.6, d: 0.9, h: 0.9, color: CAB, build: counter },
+  { type: 'island', name: 'Wyspa kuchenna', cat: 'in', w: 1.6, d: 0.9, h: 0.9, color: CAB, build: counter },
   {
-    type: 'toilet', model: 'toilet', tint: [], name: 'WC', cat: 'in', w: 0.4, d: 0.65, h: 0.8, color: WHITE,
+    type: 'toilet', name: 'WC', cat: 'in', w: 0.4, d: 0.65, h: 0.8, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, 0.18, 0, h * 0.35, -d / 2 + 0.09, color);
       const bowl = Cyl(g, w / 2, w * 0.4, 0.4, 0, 0, 0.05, color);
@@ -178,7 +190,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'bathtub', model: 'bathtub', tint: [], name: 'Wanna', cat: 'in', w: 1.7, d: 0.75, h: 0.55, color: WHITE,
+    type: 'bathtub', name: 'Wanna', cat: 'in', w: 1.7, d: 0.75, h: 0.55, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.01, 40), mat('#cfe3ea'));
@@ -186,7 +198,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'shower', model: 'shower', tint: [], name: 'Prysznic', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE,
+    type: 'shower', name: 'Prysznic', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, 0.06, d, 0, 0, 0, color);
       const a = B(g, w, h - 0.06, 0.01, 0, 0.06, d / 2, GLASS); a.castShadow = false;
@@ -194,7 +206,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'washer', model: 'washer', tint: [], name: 'Pralka', cat: 'in', w: 0.6, d: 0.6, h: 0.85, color: WHITE,
+    type: 'washer', name: 'Pralka', cat: 'in', w: 0.6, d: 0.6, h: 0.85, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       const c = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.3, w * 0.3, 0.02, 32), mat('#9aa3ab'));
@@ -235,16 +247,169 @@ export const CATALOG = [
       }
     },
   },
-  { type: 'sofa-corner', model: 'loungeSofaCorner', tint: ['carpet'], name: 'Narożnik', cat: 'in', w: 2.6, d: 2.6, h: 0.85, color: '#677788', build: seat },
-  { type: 'desk-chair', model: 'chairDesk', tint: ['carpet'], name: 'Krzesło biurowe', cat: 'in', w: 0.6, d: 0.6, h: 1.1, color: '#3d4a5c', build: seat },
-  { type: 'bar-stool', model: 'stoolBar', tint: ['carpet'], name: 'Hoker', cat: 'in', w: 0.4, d: 0.4, h: 0.75, color: '#3a3a3a', build: seat },
-  { type: 'round-table', model: 'tableRound', tint: ['wood'], name: 'Stół okrągły', cat: 'in', w: 1.1, d: 1.1, h: 0.75, color: '#9a6a45', round: true, build: table },
-  { type: 'side-table', model: 'sideTable', tint: ['wood'], name: 'Konsola', cat: 'in', w: 1.0, d: 0.4, h: 0.75, color: '#9a6a45', build: table },
-  { type: 'bunk-bed', model: 'bedBunk', tint: ['carpet'], name: 'Łóżko piętrowe', cat: 'in', w: 0.95, d: 2.0, h: 1.6, color: '#9fb3c8', build: (g, it) => CATALOG_BY.bed.build(g, it) },
-  { type: 'floor-lamp', model: 'lampRoundFloor', tint: [], name: 'Lampa stojąca', cat: 'in', w: 0.4, d: 0.4, h: 1.6, color: '#dfeaec', round: true, build: (g, { w, h }) => { Cyl(g, 0.02, 0.02, h, 0, 0, 0, '#888', 8); Cyl(g, w * 0.3, w * 0.45, 0.3, 0, h - 0.3, 0, '#fff5ca'); } },
-  { type: 'coat-rack', model: 'coatRackStanding', tint: ['wood'], name: 'Wieszak stojący', cat: 'in', w: 0.5, d: 0.5, h: 1.8, color: '#9a6a45', round: true, build: (g, { h, color }) => Cyl(g, 0.03, 0.03, h, 0, 0, 0, color, 8) },
-  { type: 'washer-dryer', model: 'washerDryerStacked', tint: [], name: 'Pralka z suszarką', cat: 'in', w: 0.6, d: 0.6, h: 1.75, color: '#f7f7f5', build: (g, { w, d, h, color }) => B(g, w, h, d, 0, 0, 0, color) },
-  { type: 'microwave', model: 'kitchenMicrowave', tint: [], name: 'Mikrofalówka', cat: 'in', w: 0.5, d: 0.38, h: 0.3, color: '#cfd6d6', elev: 0.9, build: (g, { w, d, h, color }) => B(g, w, h, d, 0, 0, 0, color) },
+  {
+    type: 'sofa-corner', name: 'Narożnik', cat: 'in', w: 2.6, d: 2.0, h: 0.85, color: '#677788', shape: 'L', leg: (w, d) => Math.min(0.95, d * 0.5, w * 0.45),
+    build(g, { w, d, h, color }) {
+      // long part along the back, chaise along the left side
+      const sd = Math.min(0.95, d * 0.5, w * 0.45), sh = 0.42;
+      B(g, w, sh, sd, 0, 0, -d / 2 + sd / 2, color);
+      B(g, sd, sh, d - sd, -w / 2 + sd / 2, 0, sd / 2, color);
+      B(g, w, h - sh, 0.18, 0, sh, -d / 2 + 0.09, color);
+      B(g, 0.18, h - sh, d - 0.18, -w / 2 + 0.09, sh, 0.09, color);
+      B(g, 0.15, 0.2, sd - 0.18, w / 2 - 0.075, sh, -d / 2 + 0.18 + (sd - 0.18) / 2, color);
+      for (let i = 0; i < 3; i++) B(g, (w - sd) / 3 - 0.04, 0.06, sd - 0.25, -w / 2 + sd + ((w - sd) / 3) * (i + 0.5), sh, -d / 2 + 0.18 + (sd - 0.25) / 2, shade(color, 1.08));
+    },
+  },
+  {
+    type: 'desk-chair', name: 'Krzesło biurowe', cat: 'in', w: 0.6, d: 0.6, h: 1.1, color: '#3d4a5c',
+    build(g, { w, d, h, color }) {
+      const sh = 0.47, dark = '#2a2a2a';
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2, leg = B(g, 0.05, 0.04, w * 0.46, Math.sin(a) * w * 0.23, 0.04, Math.cos(a) * w * 0.23, dark);
+        leg.rotation.y = a;
+        Cyl(g, 0.03, 0.03, 0.04, Math.sin(a) * w * 0.45, 0, Math.cos(a) * w * 0.45, dark, 10);
+      }
+      Cyl(g, 0.03, 0.03, sh - 0.12, 0, 0.08, 0, '#777', 10);
+      B(g, w * 0.85, 0.08, d * 0.8, 0, sh - 0.08, 0, color);
+      B(g, w * 0.75, h - sh - 0.08, 0.07, 0, sh + 0.06, -d / 2 + 0.08, color);
+      B(g, 0.04, 0.2, d * 0.5, -w * 0.43, sh, -0.02, dark); B(g, 0.04, 0.2, d * 0.5, w * 0.43, sh, -0.02, dark);
+    },
+  },
+  {
+    type: 'bar-stool', name: 'Hoker', cat: 'in', w: 0.4, d: 0.4, h: 0.75, color: '#3a3a3a', round: true,
+    build(g, { w, h, color }) {
+      const s = Cyl(g, w / 2, w / 2.2, 0.07, 0, h - 0.07, 0, color, 20);
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, 0.03, h - 0.07, 0.03, x * w * 0.3, 0, z * w * 0.3, '#888');
+      for (const [x, z, ww, dd] of [[0, -1, w * 0.6, 0.02], [0, 1, w * 0.6, 0.02], [-1, 0, 0.02, w * 0.6], [1, 0, 0.02, w * 0.6]]) B(g, ww, 0.02, dd, x * w * 0.3, h * 0.3, z * w * 0.3, '#888');
+      return s;
+    },
+  },
+  {
+    type: 'round-table', name: 'Stół okrągły', cat: 'in', w: 1.1, d: 1.1, h: 0.75, color: '#9a6a45', round: true,
+    build(g, { w, d, h, color }) {
+      const top = Cyl(g, 1, 1, 0.04, 0, h - 0.04, 0, color, 40); top.scale.set(w / 2, 1, d / 2);
+      Cyl(g, 0.05, 0.07, h - 0.04, 0, 0, 0, DARKWOOD, 16);
+      const base = Cyl(g, 1, 1, 0.03, 0, 0, 0, DARKWOOD, 30); base.scale.set(w * 0.22, 1, d * 0.22);
+    },
+  },
+  { type: 'side-table', name: 'Konsola', cat: 'in', w: 1.0, d: 0.4, h: 0.75, color: '#9a6a45', build: table },
+  {
+    type: 'bunk-bed', name: 'Łóżko piętrowe', cat: 'in', w: 0.95, d: 2.0, h: 1.6, color: '#9fb3c8',
+    build(g, { w, d, h, color }) {
+      const wood = '#b08865', p = 0.06;
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, p, h, p, x * (w / 2 - p / 2), 0, z * (d / 2 - p / 2), wood);
+      for (const y of [0.22, h * 0.62]) {
+        B(g, w, 0.12, d, 0, y, 0, wood);
+        B(g, w - 0.06, 0.14, d - 0.06, 0, y + 0.12, 0, WHITE);
+        B(g, w - 0.06, 0.03, d * 0.62, 0, y + 0.26, d / 2 - d * 0.31, color);
+        B(g, w * 0.6, 0.08, 0.35, 0, y + 0.26, -d / 2 + 0.3, '#e6e9ef');
+      }
+      // safety rail on the upper bunk and a ladder at the front
+      B(g, 0.04, 0.2, d * 0.6, w / 2 - 0.02, h * 0.62 + 0.3, -d * 0.15, wood);
+      for (const x of [-0.18, 0.18]) B(g, 0.035, h * 0.62 + 0.3, 0.035, x + w * 0.0, 0, d / 2 + 0.04, wood);
+      for (let i = 1; i < 5; i++) B(g, 0.4, 0.03, 0.03, 0, (h * 0.62 * i) / 4, d / 2 + 0.04, wood);
+    },
+  },
+  {
+    type: 'floor-lamp', name: 'Lampa stojąca', cat: 'in', w: 0.4, d: 0.4, h: 1.6, color: '#f3e7c9', round: true,
+    build(g, { w, h, color }) {
+      Cyl(g, w * 0.35, w * 0.4, 0.03, 0, 0, 0, '#555', 24);
+      Cyl(g, 0.015, 0.015, h - 0.3, 0, 0.03, 0, '#666', 8);
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.32, w * 0.48, 0.32, 24, 1, true), mat(color, { side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.25 }));
+      sh.position.y = h - 0.16; sh.castShadow = true; g.add(sh);
+    },
+  },
+  {
+    type: 'coat-rack', name: 'Wieszak stojący', cat: 'in', w: 0.5, d: 0.5, h: 1.8, color: '#9a6a45', round: true,
+    build(g, { w, h, color }) {
+      Cyl(g, 0.025, 0.03, h, 0, 0, 0, color, 10);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const f = B(g, w * 0.5, 0.03, 0.04, Math.cos(a) * w * 0.25, 0.02, Math.sin(a) * w * 0.25, color); f.rotation.y = -a;
+        const k = B(g, 0.12, 0.02, 0.02, Math.cos(a) * 0.07, h - 0.12, Math.sin(a) * 0.07, color); k.rotation.y = -a; k.rotation.z = 0.5;
+      }
+    },
+  },
+  {
+    type: 'washer-dryer', name: 'Pralka z suszarką', cat: 'in', w: 0.6, d: 0.6, h: 1.75, color: WHITE,
+    build(g, it) {
+      const half = { ...it, h: it.h / 2 - 0.01 };
+      CATALOG_BY.washer.build(g, half);
+      const top = new THREE.Group(); top.position.y = it.h / 2 + 0.01; CATALOG_BY.washer.build(top, half); g.add(top);
+    },
+  },
+  {
+    type: 'microwave', name: 'Mikrofalówka', cat: 'in', w: 0.5, d: 0.38, h: 0.3, color: '#cfd6d6', elev: 0.9,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      B(g, w * 0.66, h * 0.7, 0.01, -w * 0.12, h * 0.15, d / 2, '#1d2328');
+      B(g, w * 0.2, h * 0.7, 0.01, w * 0.36, h * 0.15, d / 2, '#9aa3ab');
+    },
+  },
+  // ---- new kitchen / bathroom pieces ----
+  {
+    type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', leg: (w, d) => Math.min(0.6, w * 0.6, d * 0.6),
+    build(g, { w, d, h, color }) {
+      // L-shaped base unit, 60 cm deep along the back and the left side
+      const k = Math.min(0.6, w * 0.6, d * 0.6);
+      B(g, w, h - 0.04, k, 0, 0, -d / 2 + k / 2, color); B(g, k, h - 0.04, d - k, -w / 2 + k / 2, 0, k / 2, color);
+      B(g, w + 0.01, 0.04, k + 0.01, 0, h - 0.04, -d / 2 + k / 2, TOP); B(g, k + 0.01, 0.04, d - k, -w / 2 + k / 2, h - 0.04, k / 2, TOP);
+      B(g, w - k - 0.04, h * 0.8, 0.01, k / 2, h * 0.08, -d / 2 + k, shade(color, 0.93));
+      B(g, 0.01, h * 0.8, d - k - 0.04, -w / 2 + k, h * 0.08, k / 2, shade(color, 0.93));
+    },
+  },
+  {
+    type: 'dishwasher', name: 'Zmywarka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
+    build(g, it) {
+      counter(g, it);
+      B(g, it.w - 0.03, it.h * 0.86, 0.01, 0, 0.04, it.d / 2, '#d9dde0');
+      B(g, it.w * 0.6, 0.03, 0.03, 0, it.h * 0.8, it.d / 2 + 0.01, '#8d959c');
+    },
+  },
+  {
+    type: 'oven-tower', name: 'Słupek z piekarnikiem', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
+    build(g, { w, d, h, color }) {
+      B(g, w, h, d, 0, 0, 0, color);
+      B(g, w - 0.04, 0.6, 0.012, 0, 0.85, d / 2, '#2b2f33');
+      B(g, w - 0.14, 0.32, 0.014, 0, 0.95, d / 2, '#46525c');
+      B(g, w * 0.7, 0.025, 0.03, 0, 1.38, d / 2 + 0.01, '#b9c0c6');
+      B(g, w - 0.04, 0.01, 0.01, 0, 0.84, d / 2, '#bdb7ab'); B(g, w - 0.04, 0.01, 0.01, 0, 1.46, d / 2, '#bdb7ab');
+    },
+  },
+  {
+    type: 'vanity-double', name: 'Umywalka podwójna', cat: 'in', w: 1.4, d: 0.5, h: 0.85, color: CAB,
+    build(g, it) { CATALOG_BY.vanity.build(g, it); },
+  },
+  {
+    type: 'bathtub-corner', name: 'Wanna narożna', cat: 'in', w: 1.4, d: 1.4, h: 0.55, color: WHITE, shape: 'quarter',
+    build(g, { w, d, h, color }) {
+      // straight sides along the back (-z) and left (-x) walls, rounded front
+      const body = new THREE.Mesh(new THREE.ExtrudeGeometry(quarterShape(w, d, 0), { depth: h, bevelEnabled: false, curveSegments: 32 }), mat(color));
+      body.rotation.x = -Math.PI / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+      const basin = new THREE.Mesh(new THREE.ShapeGeometry(quarterShape(w, d, 0.11), 32), mat('#cfe3ea'));
+      basin.rotation.x = -Math.PI / 2; basin.position.y = h + 0.003; g.add(basin);
+      const rim = new THREE.Mesh(new THREE.ShapeGeometry(quarterShape(w, d, 0.2), 32), mat('#b9d4de'));
+      rim.rotation.x = -Math.PI / 2; rim.position.y = h + 0.005; g.add(rim);
+      Cyl(g, 0.025, 0.025, 0.12, -w / 2 + 0.2, h, -d / 2 + 0.2, '#b8bdc1', 10);
+    },
+  },
+  {
+    type: 'shower-quarter', name: 'Prysznic półokrągły', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE, shape: 'quarter',
+    build(g, { w, d, h, color }) {
+      const tray = new THREE.Mesh(new THREE.ExtrudeGeometry(quarterShape(w, d, 0), { depth: 0.06, bevelEnabled: false, curveSegments: 32 }), mat(color));
+      tray.rotation.x = -Math.PI / 2; tray.receiveShadow = true; g.add(tray);
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, h - 0.06, 32, 1, true, 0, Math.PI / 2), GLASS_2SIDED);
+      glass.scale.set(w, 1, d); glass.position.set(-w / 2, 0.06 + (h - 0.06) / 2, -d / 2); g.add(glass);
+      Cyl(g, 0.012, 0.012, h - 0.4, -w / 2 + 0.08, 0.06, -d / 2 + 0.08, '#b8bdc1', 8);
+      const head = Cyl(g, 0.1, 0.1, 0.02, -w / 2 + 0.2, h - 0.25, -d / 2 + 0.2, '#b8bdc1', 16);
+    },
+  },
+  // ---- ready-made models (KayKit Furniture Bits, CC0 – www.kaylousberg.com) ----
+  { type: 'sofa-kk', color2d: '#e9a23b', model: 'kaykit/couch_pillows.gltf', tint: '*', name: 'Sofa z poduszkami', cat: 'in', w: 2.0, d: 0.95, h: 0.9, color: '#ffffff', build: seat },
+  { type: 'armchair-kk', color2d: '#e9a23b', model: 'kaykit/armchair_pillows.gltf', tint: '*', name: 'Fotel z poduszką', cat: 'in', w: 0.95, d: 0.9, h: 0.9, color: '#ffffff', build: seat },
+  { type: 'bed-kk', color2d: '#5aa6d1', model: 'kaykit/bed_double_A.gltf', tint: '*', name: 'Łóżko podwójne z ramą', cat: 'in', w: 1.7, d: 2.15, h: 1.0, color: '#ffffff', build: (g, it) => CATALOG_BY.bed.build(g, it) },
+  { type: 'bed-single-kk', color2d: '#5aa6d1', model: 'kaykit/bed_single_A.gltf', tint: '*', name: 'Łóżko pojedyncze z ramą', cat: 'in', w: 1.0, d: 2.1, h: 0.95, color: '#ffffff', build: (g, it) => CATALOG_BY.bed.build(g, it) },
+  { type: 'rug-stripes', color2d: '#e9a23b', model: 'kaykit/rug_rectangle_stripes_A.gltf', tint: '*', name: 'Dywan w paski', cat: 'in', w: 2.0, d: 1.4, h: 0.02, color: '#ffffff', build: (g, it) => CATALOG_BY.rug.build(g, it) },
   // ---- outside ----
   {
     type: 'tree', name: 'Drzewo', cat: 'out', w: 3.5, d: 3.5, h: 6, color: '#4f8a3c', round: true,
