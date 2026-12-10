@@ -474,6 +474,48 @@ export class Editor2D {
       for (const k of tees) this.setEnd(k.w, k.end, k.x + d.x, k.y + d.y);
     }
   }
+  // straighten slightly crooked walls to exact horizontal/vertical and re-attach partitions that
+  // stopped touching the wall they belong to. Returns how many walls were changed.
+  fixWalls(only = null) {
+    const p = this.store.p, house = p.walls.filter((w) => !w.kind || w.kind === 'wall');
+    const list = only ? [only] : house;
+    const before = JSON.stringify(p.walls);
+    const MAX = Math.sin((12 * Math.PI) / 180);
+    for (const w of list) {
+      const u = dir(w);
+      if (Math.abs(u.x) >= Math.abs(u.y)) { if (Math.abs(u.y) > 1e-6 && Math.abs(u.y) < MAX) this.stretchEnd(w, 2, w.x2, w.y1); }
+      else if (Math.abs(u.x) > 1e-6 && Math.abs(u.x) < MAX) this.stretchEnd(w, 2, w.x1, w.y2);
+    }
+    // loose ends: snap onto the centre line of the wall they point at (within 60 cm)
+    for (const w of list) {
+      for (const end of [1, 2]) {
+        const x = end === 1 ? w.x1 : w.x2, y = end === 1 ? w.y1 : w.y2;
+        if (this.joined(x, y, w).length) continue;
+        const u = dir(w), out = end === 1 ? { x: -u.x, y: -u.y } : u;
+        let best = null;
+        for (const k of house) {
+          if (k === w) continue;
+          const v = dir(k), den = u.x * v.y - u.y * v.x;
+          if (Math.abs(den) < 0.5) continue; // only walls that cross at a good angle
+          // intersection of the two centre lines
+          const t = ((k.x1 - x) * v.y - (k.y1 - y) * v.x) / (out.x * v.y - out.y * v.x);
+          const ix = x + out.x * t, iy = y + out.y * t;
+          const pr = projectOnWall(k, { x: ix, y: iy });
+          if (Math.abs(t) > 0.6 || pr.dist > 0.01) continue;
+          if (!best || Math.abs(t) < Math.abs(best.t)) best = { t, ix, iy };
+        }
+        if (best && Math.abs(best.t) > 0.002) this.setEnd(w, end, best.ix, best.iy);
+      }
+    }
+    return before === JSON.stringify(p.walls) ? 0 : 1;
+  }
+  stretchEnd(w, end, nx, ny) {
+    const ox = end === 1 ? w.x1 : w.x2, oy = end === 1 ? w.y1 : w.y2;
+    const joined = this.joined(ox, oy, w);
+    this.setEnd(w, end, nx, ny);
+    for (const j of joined) this.setEnd(j.w, j.end, nx, ny);
+  }
+
   // stretch the whole house (walls, rooms, openings, furniture inside) to an exact outer size
   resizeHouse(newW, newH) {
     const p = this.store.p, hw = p.walls.filter((w) => !w.kind || w.kind === 'wall');

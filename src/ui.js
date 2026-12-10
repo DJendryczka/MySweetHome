@@ -171,6 +171,7 @@ export class Props {
           this.num(t('p.angle'), ((Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180) / Math.PI + 360) % 360, (v) => this.setWallAngle(o, v), { step: 15, unit: '°', digits: 1 })),
         el('p', { class: 'note' }, t('p.note.wallLen')),
         el('p', { class: 'note' }, t('p.note.wall')),
+        this.actions(this.btn(t('p.straighten'), () => { this.editor.fixWalls(o); this.done(); this.render(); })),
         this.actions(this.btn(t('p.reverse'), () => { [o.x1, o.y1, o.x2, o.y2] = [o.x2, o.y2, o.x1, o.y1]; for (const op of s.p.openings) if (op.wallId === o.id) { op.offset = L - op.offset; op.swing ^= 1; op.hinge ^= 1; } this.done(); this.render(); }), dup, del));
     }
 
@@ -337,7 +338,14 @@ export class Props {
       el('div', { class: 'grid2' },
         this.num(t('p.dimW'), W, (v) => v > 0.5 && this.editor.resizeHouse(v, H), { min: 0.5, lazy: true }),
         this.num(t('p.dimL'), H, (v) => v > 0.5 && this.editor.resizeHouse(W, v), { min: 0.5, lazy: true })),
-      el('p', { class: 'note' }, t('p.houseNote')));
+      el('p', { class: 'note' }, t('p.houseNote')),
+      this.actions(this.btn(t('p.fixAll'), () => {
+        const changed = this.editor.fixWalls();
+        this.done(); this.render();
+        const n = this.host.querySelector('.fixmsg');
+        if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
+      })),
+      el('p', { class: 'note fixmsg' }));
   }
 
   renderProject() {
