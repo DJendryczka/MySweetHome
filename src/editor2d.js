@@ -439,7 +439,59 @@ export class Editor2D {
     this.draw();
   }
   setEnd(w, end, x, y) {
-    if (end === 1) { w.x1 = +x.toFixed(3); w.y1 = +y.toFixed(3); } else { w.x2 = +x.toFixed(3); w.y2 = +y.toFixed(3); }
+    if (end === 1) {
+      // openings are measured from the start: keep them where they are when the start moves
+      const dx = x - w.x1, dy = y - w.y1;
+      w.x1 = +x.toFixed(3); w.y1 = +y.toFixed(3);
+      const u = dir(w), along = dx * u.x + dy * u.y;
+      if (along) for (const o of this.store.p.openings) if (o.wallId === w.id) o.offset = +(o.offset - along).toFixed(3);
+    } else { w.x2 = +x.toFixed(3); w.y2 = +y.toFixed(3); }
+  }
+  // move one end of a wall to a new point; perpendicular walls joined there slide along in parallel,
+  // together with the partition walls that touch them, so corners stay square
+  moveWallEnd(w, end, nx, ny) {
+    const ox = end === 1 ? w.x1 : w.x2, oy = end === 1 ? w.y1 : w.y2, d = { x: nx - ox, y: ny - oy };
+    const u = dir(w), walls = this.store.p.walls;
+    const joined = this.joined(ox, oy, w);
+    this.setEnd(w, end, nx, ny);
+    for (const j of joined) {
+      const ju = dir(j.w);
+      if (Math.abs(ju.x * u.x + ju.y * u.y) > 0.3) { this.setEnd(j.w, j.end, nx, ny); continue; }
+      const far = j.end === 1 ? 2 : 1;
+      const fx = far === 1 ? j.w.x1 : j.w.x2, fy = far === 1 ? j.w.y1 : j.w.y2;
+      const farJoined = this.joined(fx, fy, j.w).filter((k) => k.w !== w);
+      const L = len(j.w), tees = [];
+      for (const k of walls) {
+        if (k === w || k === j.w) continue;
+        for (const [e, x, y] of [[1, k.x1, k.y1], [2, k.x2, k.y2]]) {
+          const pr = projectOnWall(j.w, { x, y });
+          if (pr.dist < 0.02 && pr.t > 0.02 && pr.t < L - 0.02) tees.push({ w: k, end: e, x, y });
+        }
+      }
+      this.setEnd(j.w, j.end, nx, ny);
+      this.setEnd(j.w, far, fx + d.x, fy + d.y);
+      for (const k of farJoined) this.setEnd(k.w, k.end, fx + d.x, fy + d.y);
+      for (const k of tees) this.setEnd(k.w, k.end, k.x + d.x, k.y + d.y);
+    }
+  }
+  // stretch the whole house (walls, rooms, openings, furniture inside) to an exact outer size
+  resizeHouse(newW, newH) {
+    const p = this.store.p, hw = p.walls.filter((w) => !w.kind || w.kind === 'wall');
+    const hb = houseBounds(p);
+    if (!hb || !hw.length) return;
+    const xs = hw.flatMap((w) => [w.x1, w.x2]), ys = hw.flatMap((w) => [w.y1, w.y2]);
+    const cx0 = Math.min(...xs), cx1 = Math.max(...xs), cy0 = Math.min(...ys), cy1 = Math.max(...ys);
+    const mx = hb.x1 - hb.x0 - (cx1 - cx0), my = hb.y1 - hb.y0 - (cy1 - cy0);
+    const kx = cx1 > cx0 ? Math.max(0.05, newW - mx) / (cx1 - cx0) : 1, ky = cy1 > cy0 ? Math.max(0.05, newH - my) / (cy1 - cy0) : 1;
+    const fx = (x) => +(cx0 + (x - cx0) * kx).toFixed(3), fy = (y) => +(cy0 + (y - cy0) * ky).toFixed(3);
+    const inside = (x, y) => x >= hb.x0 && x <= hb.x1 && y >= hb.y0 && y <= hb.y1;
+    for (const w of hw) {
+      const u = dir(w), k = Math.hypot(u.x * kx, u.y * ky);
+      for (const o of p.openings) if (o.wallId === w.id) o.offset = +(o.offset * k).toFixed(3);
+      Object.assign(w, { x1: fx(w.x1), y1: fy(w.y1), x2: fx(w.x2), y2: fy(w.y2) });
+    }
+    for (const z of p.zones) if ((z.type === 'room' || z.type === 'tile') && z.points.every(([x, y]) => inside(x, y))) z.points = z.points.map(([x, y]) => [fx(x), fy(y)]);
+    for (const it of p.items) if (CATALOG_BY[it.type]?.cat !== 'out' && inside(it.x, it.y)) { it.x = fx(it.x); it.y = fy(it.y); }
   }
   up(e) {
     this.pointers.delete(e.pointerId);

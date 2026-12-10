@@ -64,10 +64,14 @@ export class Props {
   live() { this.store.change('panel'); }
   done() { this.store.commit('panel'); }
 
-  num(label, value, set, { step = 0.01, min = null, max = null, unit = 'm', digits = 2 } = {}) {
+  // lazy: apply only when the value is confirmed (Enter / leaving the field), not on every keystroke
+  num(label, value, set, { step = 0.01, min = null, max = null, unit = 'm', digits = 2, lazy = false } = {}) {
     const inp = el('input', { type: 'number', step, inputmode: 'decimal', value: fmt(value, digits), min, max, 'data-k': label });
-    inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v)) { set(v); this.live(); } });
-    inp.addEventListener('change', () => this.done());
+    if (!lazy) inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (isFinite(v)) { set(v); this.live(); } });
+    inp.addEventListener('change', () => {
+      if (lazy) { const v = parseFloat(inp.value); if (isFinite(v)) set(v); this.done(); this.render(); return; }
+      this.done();
+    });
     return el('label', { class: 'field' }, el('span', {}, label), el('div', { class: 'inp' }, inp, unit ? el('em', {}, unit) : null));
   }
   text(label, value, set) {
@@ -161,10 +165,11 @@ export class Props {
         o.kind === 'fence' ? this.select(t('p.fenceStyle'), o.fstyle || 'pickets', FENCE_STYLES, (v) => { o.fstyle = v; o.color = null; }) : null,
         o.kind === 'fence' ? this.color(t('p.color'), o.color || FENCE_COLORS[o.fstyle || 'pickets'], (v) => (o.color = v), () => (o.color = null)) : null,
         el('div', { class: 'grid2' },
-          this.num(t('p.length'), L, (v) => this.setWallLength(o, v), { min: 0.05 }),
+          this.num(t('p.length'), L, (v) => this.setWallLength(o, v), { min: 0.05, lazy: true }),
           this.num(t('p.thick'), o.t * 100, (v) => (o.t = Math.max(1, v) / 100), { step: 1, unit: 'cm', digits: 1 }),
           this.num(t('p.height'), o.h ?? (WALL_KINDS[o.kind || 'wall'].h ?? s.p.settings.wallHeight), (v) => (o.h = Math.max(0.1, v)), { min: 0.1 }),
           this.num(t('p.angle'), ((Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180) / Math.PI + 360) % 360, (v) => this.setWallAngle(o, v), { step: 15, unit: '°', digits: 1 })),
+        el('p', { class: 'note' }, t('p.note.wallLen')),
         el('p', { class: 'note' }, t('p.note.wall')),
         this.actions(this.btn(t('p.reverse'), () => { [o.x1, o.y1, o.x2, o.y2] = [o.x2, o.y2, o.x1, o.y1]; for (const op of s.p.openings) if (op.wallId === o.id) { op.offset = L - op.offset; op.swing ^= 1; op.hinge ^= 1; } this.done(); this.render(); }), dup, del));
     }
@@ -314,16 +319,25 @@ export class Props {
 
   setWallLength(w, L) {
     L = Math.max(0.05, L);
-    const u = dir(w), ox = w.x2, oy = w.y2;
-    const joined = this.editor.joined(ox, oy, w);
-    w.x2 = +(w.x1 + u.x * L).toFixed(3); w.y2 = +(w.y1 + u.y * L).toFixed(3);
-    for (const j of joined) this.editor.setEnd(j.w, j.end, w.x2, w.y2);
+    const u = dir(w);
+    this.editor.moveWallEnd(w, 2, w.x1 + u.x * L, w.y1 + u.y * L);
   }
   setWallAngle(w, deg) {
     const L = len(w), a = (deg * Math.PI) / 180, ox = w.x2, oy = w.y2;
     const joined = this.editor.joined(ox, oy, w);
     w.x2 = +(w.x1 + Math.cos(a) * L).toFixed(3); w.y2 = +(w.y1 + Math.sin(a) * L).toFixed(3);
     for (const j of joined) this.editor.setEnd(j.w, j.end, w.x2, w.y2);
+  }
+
+  houseSize() {
+    const hb = houseBounds(this.store.p);
+    if (!hb) return null;
+    const W = hb.x1 - hb.x0, H = hb.y1 - hb.y0;
+    return el('div', { class: 'dims' }, el('h3', {}, t('p.houseSize')),
+      el('div', { class: 'grid2' },
+        this.num(t('p.dimW'), W, (v) => v > 0.5 && this.editor.resizeHouse(v, H), { min: 0.5, lazy: true }),
+        this.num(t('p.dimL'), H, (v) => v > 0.5 && this.editor.resizeHouse(W, v), { min: 0.5, lazy: true })),
+      el('p', { class: 'note' }, t('p.houseNote')));
   }
 
   renderProject() {
@@ -335,6 +349,7 @@ export class Props {
     put(el('h2', {}, t('p.project')),
       this.text(t('p.pname'), p.name, (v) => { p.name = v; document.getElementById('pname').value = v; }),
       this.num(t('p.defWallH'), p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
+      this.houseSize(),
       el('div', { class: 'stat' }, el('span', {}, t('p.roomsArea')), el('b', {}, area(rooms))),
       plot.length ? el('div', { class: 'stat' }, el('span', {}, t('p.plot')), el('b', {}, area(plot))) : null,
       el('div', { class: 'stat' }, el('span', {}, t('p.counts')), el('b', {}, `${p.walls.length} / ${p.openings.length} / ${p.items.length}`)),
