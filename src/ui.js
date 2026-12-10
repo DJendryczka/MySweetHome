@@ -2,7 +2,7 @@
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -400,6 +400,54 @@ export class Props {
       el('p', { class: 'note fixmsg' }));
   }
 
+  // upper floor + gable roof settings
+  roofSection() {
+    const p = this.store.p, r = p.roof;
+    const chk = el('input', { type: 'checkbox', checked: r.on });
+    chk.addEventListener('change', () => { r.on = chk.checked; this.done(); this.render(); });
+    const out = [el('h3', {}, t('attic.title')), el('label', { class: 'tog wide' }, chk, el('span', {}, t('attic.on')))];
+    if (!r.on) return [...out, el('p', { class: 'note' }, t('attic.noteOff'))];
+    const L = { min: 0, step: 0.05, lazy: true };
+    out.push(
+      this.num(t('attic.pitch'), r.pitch, (v) => (r.pitch = Math.max(5, Math.min(70, v))), { unit: '°', step: 1, digits: 1, min: 5, max: 70, lazy: true }),
+      this.num(t('attic.knee'), r.knee, (v) => (r.knee = Math.max(0, v)), L),
+      this.num(t('attic.h0'), r.h0, (v) => (r.h0 = v), { step: 0.05, lazy: true }),
+      this.num(t('attic.flat'), r.flat, (v) => (r.flat = Math.max(1, v)), L),
+      this.num(t('attic.slab'), r.slab, (v) => (r.slab = Math.max(0.05, v)), { ...L, min: 0.05 }),
+      this.num(t('attic.overhang'), r.overhang, (v) => (r.overhang = Math.max(0, v)), L),
+      this.select(t('attic.axis'), r.axis, { auto: t('attic.axAuto'), x: t('attic.axX'), y: t('attic.axY') }, (v) => (r.axis = v)),
+      this.color(t('attic.color'), r.color, (v) => (r.color = v), () => (r.color = '#4b4f54')),
+      this.actions(this.btn(t('attic.makeKnee'), () => {
+        const n = this.makeKneeWalls();
+        this.done(); this.render();
+        const m = this.host.querySelector('.kneemsg');
+        if (m) m.textContent = n ? t('attic.kneeDone') : t('attic.kneeNone');
+      }, 'primary')),
+      el('p', { class: 'note kneemsg' }),
+      el('p', { class: 'note' }, t('attic.note')));
+    return out;
+  }
+  // knee walls on the upper floor along both eaves, where the slope is at knee-wall height
+  makeKneeWalls() {
+    const p = this.store.p, r = p.roof, g = roofGeom(p);
+    if (!g) return 0;
+    const s = (r.knee - r.h0) / g.tan, kt = 0.15;
+    if (s <= 0 || s >= g.a) return 0;
+    const hb = g.hb, gt = Math.max(0.1, ...p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall')).map((w) => w.t));
+    // drop old knee walls first
+    const old = new Set(p.walls.filter((w) => w.lvl && w.knee).map((w) => w.id));
+    p.walls = p.walls.filter((w) => !old.has(w.id));
+    p.openings = p.openings.filter((o) => !old.has(o.wallId));
+    for (const sgn of [-1, 1]) {
+      const v = +(g.c + sgn * (g.a - s - kt / 2)).toFixed(3);
+      const [x1, y1, x2, y2] = g.along === 'x' ? [hb.x0 + gt, v, hb.x1 - gt, v] : [v, hb.y0 + gt, v, hb.y1 - gt];
+      const w = makeWall(+x1.toFixed(3), +y1.toFixed(3), +x2.toFixed(3), +y2.toFixed(3), 'wall', kt);
+      w.lvl = 1; w.knee = true; w.h = r.knee;
+      p.walls.push(w);
+    }
+    return 2;
+  }
+
   renderProject() {
     const s = this.store, p = s.p, h = this.host;
     const rooms = p.zones.filter((z) => z.type === 'room' || z.type === 'tile');
@@ -410,6 +458,7 @@ export class Props {
       this.text(t('p.pname'), p.name, (v) => { p.name = v; document.getElementById('pname').value = v; }),
       this.num(t('p.defWallH'), p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
       this.houseSize(),
+      ...this.roofSection(),
       el('div', { class: 'stat' }, el('span', {}, t('p.roomsArea')), el('b', {}, area(rooms))),
       plot.length ? el('div', { class: 'stat' }, el('span', {}, t('p.plot')), el('b', {}, area(plot))) : null,
       el('div', { class: 'stat' }, el('span', {}, t('p.counts')), el('b', {}, `${p.walls.length} / ${p.openings.length} / ${p.items.length}`)),

@@ -10,7 +10,7 @@ function poolPath(c, w, d, shape, r) {
   c.roundRect(-w / 2, -d / 2, w, d, rr);
 }
 import {
-  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, isRect, zoneOrder, gapSide, encloses, itemBounds,
+  len, dir, projectOnWall, polyArea, polyCentroid, pointInPoly, itemToLocal, itemCorners, houseBounds, polyBounds, roofGeom, isRect, zoneOrder, gapSide, encloses, itemBounds,
   makeWall, makeOpening, makeItem, makeZone, wallHeight,
 } from './model.js';
 
@@ -125,6 +125,12 @@ export class Editor2D {
     this.oy = (this.H || 400) / 2 - ((y0 + y1) / 2) * this.scale;
     this.draw();
   }
+  // objects of the floor being edited
+  lv() {
+    const p = this.store.p, L = this.store.level || 0, on = (o) => (o.lvl || 0) === L;
+    const walls = p.walls.filter(on), ids = new Set(walls.map((w) => w.id));
+    return { walls, openings: p.openings.filter((o) => ids.has(o.wallId)), items: p.items.filter(on), zones: p.zones.filter(on), settings: p.settings };
+  }
   sx(x) { return this.ox + x * this.scale; }
   sy(y) { return this.oy + y * this.scale; }
   toWorld(e) {
@@ -165,7 +171,7 @@ export class Editor2D {
   snap(p, from = null, free = false, exclude = null) {
     // 1. wall endpoints
     let best = null, bd = 12 / this.scale;
-    for (const w of this.store.p.walls) {
+    for (const w of this.store.p.walls.filter((w) => (w.lvl || 0) <= (this.store.level || 0))) {
       for (const [x, y, end] of [[w.x1, w.y1, 1], [w.x2, w.y2, 2]]) {
         if (exclude && exclude.some((e) => e.w === w && e.end === end)) continue;
         const d = Math.hypot(p.x - x, p.y - y);
@@ -198,7 +204,7 @@ export class Editor2D {
 
   // ---------- hit testing ----------
   hit(p) {
-    const s = this.store.p, tol = HIT_PX / this.scale;
+    const s = this.lv(), tol = HIT_PX / this.scale;
     for (const o of s.openings) {
       const w = s.walls.find((w) => w.id === o.wallId);
       if (!w) continue;
@@ -239,7 +245,7 @@ export class Editor2D {
   // endpoints of other walls touching (x,y)
   joined(x, y, skip) {
     const out = [];
-    for (const w of this.store.p.walls) {
+    for (const w of this.lv().walls) {
       if (w === skip) continue;
       if (Math.hypot(w.x1 - x, w.y1 - y) < 0.01) out.push({ w, end: 1 });
       if (Math.hypot(w.x2 - x, w.y2 - y) < 0.01) out.push({ w, end: 2 });
@@ -328,6 +334,7 @@ export class Editor2D {
     if (t === 'item') {
       const q = this.snap(p);
       const it = makeItem(this.toolArg, q.x, q.y);
+      if (s.level) it.lvl = s.level;
       s.p.items.push(it);
       s.sel = { kind: 'item', id: it.id };
       s.commit('2d'); s.emit('select');
@@ -340,6 +347,7 @@ export class Editor2D {
     const last = this.draft.pts.at(-1);
     if (Math.hypot(q.x - last.x, q.y - last.y) < 0.02) return;
     const w = makeWall(last.x, last.y, q.x, q.y, this.tool === 'wall' ? 'wall' : this.tool);
+    if (this.store.level) w.lvl = this.store.level;
     this.store.p.walls.push(w);
     this.store.commit('2d');
     const first = this.draft.pts[0];
@@ -351,7 +359,7 @@ export class Editor2D {
   }
 
   openingGhost(p) {
-    const s = this.store.p, ot = OPEN_TOOLS[this.tool];
+    const s = this.lv(), ot = OPEN_TOOLS[this.tool];
     if (!ot) return null;
     let best = null;
     for (const w of s.walls) {
@@ -451,7 +459,7 @@ export class Editor2D {
   // together with the partition walls that touch them, so corners stay square
   moveWallEnd(w, end, nx, ny) {
     const ox = end === 1 ? w.x1 : w.x2, oy = end === 1 ? w.y1 : w.y2, d = { x: nx - ox, y: ny - oy };
-    const u = dir(w), walls = this.store.p.walls;
+    const u = dir(w), walls = this.lv().walls;
     const joined = this.joined(ox, oy, w);
     this.setEnd(w, end, nx, ny);
     for (const j of joined) {
@@ -477,7 +485,7 @@ export class Editor2D {
   // straighten slightly crooked walls to exact horizontal/vertical and re-attach partitions that
   // stopped touching the wall they belong to. Returns how many walls were changed.
   fixWalls(only = null) {
-    const p = this.store.p, house = p.walls.filter((w) => !w.kind || w.kind === 'wall');
+    const p = this.store.p, house = this.lv().walls.filter((w) => !w.kind || w.kind === 'wall');
     const list = only ? [only] : house;
     const before = JSON.stringify(p.walls);
     const MAX = Math.sin((12 * Math.PI) / 180);
@@ -589,6 +597,7 @@ export class Editor2D {
     if (this.tool === 'zone' && pts.length > 2 && area >= 0.05) {
       const type = this.toolArg || 'grass';
       const z = makeZone(type, pts.map((q) => [+q.x.toFixed(3), +q.y.toFixed(3)]), '');
+      if (this.store.level) z.lvl = this.store.level;
       this.store.p.zones.push(z);
       this.store.sel = { kind: 'zone', id: z.id };
       this.store.commit('2d'); this.store.emit('select');
@@ -620,8 +629,22 @@ export class Editor2D {
       c.stroke();
     }
 
-    const s = this.store.p, sel = this.store.sel;
+    const s = this.lv(), sel = this.store.sel;
     const isSel = (k, id) => sel && sel.kind === k && sel.id === id;
+
+    // upper floor: the ground floor shows faintly underneath
+    if (this.store.level) {
+      const all = this.store.p;
+      c.globalAlpha = 0.22;
+      for (const w of all.walls) if (!w.lvl && (!w.kind || w.kind === 'wall')) {
+        const P = this.wallPoly(w, w.t / 2);
+        c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(this.sx(x), this.sy(y)) : c.moveTo(this.sx(x), this.sy(y)))); c.closePath();
+        c.fillStyle = '#5b5750'; c.fill();
+      }
+      for (const it of all.items) if (!it.lvl && /stairs/.test(it.type)) this.drawItem(it, false);
+      c.globalAlpha = 1;
+      this.drawRoofLines();
+    }
 
     // zones
     const zones = zoneOrder(s.zones);
@@ -845,6 +868,30 @@ export class Editor2D {
     c.fillStyle = '#fff'; c.fillText(txt, X, Y);
   }
 
+  // upper floor under a gable roof: lines where the sloped ceiling is at knee-wall height and where it reaches the flat ceiling
+  drawRoofLines() {
+    const p = this.store.p, r = p.roof;
+    if (!r.on) return;
+    const g = roofGeom(p);
+    if (!g) return;
+    const c = this.ctx, hb = g.hb;
+    const line = (off, col, dash, label) => {
+      for (const sgn of off ? [-1, 1] : [1]) {
+        const v = g.c + sgn * off;
+        const [x1, y1, x2, y2] = g.along === 'x' ? [hb.x0, v, hb.x1, v] : [v, hb.y0, v, hb.y1];
+        c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(dash);
+        c.beginPath(); c.moveTo(this.sx(x1), this.sy(y1)); c.lineTo(this.sx(x2), this.sy(y2)); c.stroke(); c.setLineDash([]);
+        if (label && this.scale > 12) {
+          c.fillStyle = col; c.font = '600 11px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'bottom';
+          c.fillText(label, this.sx(x1) + 6, this.sy(y1) - 3);
+        }
+      }
+    };
+    const off = (hh) => g.a - (hh - r.h0) / g.tan;
+    line(0, '#8a6d3b', [12, 4, 2, 4], tr('attic.ridge'));
+    if (off(r.flat) > 0.05) line(off(r.flat), '#b5473a', [4, 4], tr('attic.flatLine', { h: numShort(r.flat) }));
+    if (off(r.knee) > 0 && off(r.knee) < g.a) line(off(r.knee), '#b5473a', [8, 5], tr('attic.kneeLine', { h: numShort(r.knee) }));
+  }
   wallPoly(w, ext) {
     const u = dir(w), n = { x: -u.y, y: u.x }, h = w.t / 2;
     const a = { x: w.x1 - u.x * ext, y: w.y1 - u.y * ext }, b = { x: w.x2 + u.x * ext, y: w.y2 + u.y * ext };

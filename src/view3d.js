@@ -5,7 +5,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { num } from './i18n.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS, CATALOG_BY } from './catalog.js';
-import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop } from './model.js';
+import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop, roofGeom, upperFloorY, itemCorners } from './model.js';
 
 // ---------- fences: pickets / solid boards / welded panels / chain-link, with gates ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -86,11 +86,14 @@ export class View3D {
     this.store = store;
     this.lowWalls = false;
     this.showLabels = true;
+    this.levelView = 'all'; // all = with roof, cut = both floors without roof, ground = ground floor only
+    this.clipMats = [];
 
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.localClippingEnabled = true;
     host.appendChild(r.domElement);
     this.lr = new CSS2DRenderer();
     this.lr.domElement.className = 'labels3d';
@@ -224,6 +227,38 @@ export class View3D {
   setHouseOnly(v) { this.houseOnly = v; this.rebuild(); }
 
   setLowWalls(v) { this.lowWalls = v; this.rebuild(); }
+  setLevelView(v) { this.levelView = v; this.rebuild(); }
+
+  // ceiling slab between the floors (with holes above the stairs), gable roof and gable walls
+  buildUpper(p, rg, H0, F, withRoof) {
+    const hb = rg ? rg.hb : null;
+    if (!hb) return;
+    const shape = new THREE.Shape([[hb.x0, hb.y0], [hb.x1, hb.y0], [hb.x1, hb.y1], [hb.x0, hb.y1]].map(([x, y]) => new THREE.Vector2(x, -y)));
+    for (const it of p.items) {
+      if (it.lvl || !/stairs/.test(it.type)) continue;
+      const cs = itemCorners(it);
+      shape.holes.push(new THREE.Path(cs.map((q) => new THREE.Vector2(q.x, -q.y)).reverse()));
+    }
+    const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: F - H0, bevelEnabled: false }), [mat('#d9c3a0'), mat(WALL_KINDS.wall.color3d)]);
+    slab.rotation.x = -Math.PI / 2; slab.position.y = H0; slab.receiveShadow = slab.castShadow = true;
+    this.world.add(slab);
+    if (!p.roof.on) return;
+    const r = p.roof, { a, tan, along, c } = rg, cosA = 1 / Math.sqrt(1 + tan * tan), dT = r.thick / cosA, o = r.overhang, go = 0.3;
+    const yU = (u) => F + r.h0 + (a - Math.abs(u)) * tan;
+    const L = along === 'x' ? hb.x1 - hb.x0 : hb.y1 - hb.y0, start = along === 'x' ? hb.x0 : hb.y0;
+    const place = (m, s0) => {
+      if (along === 'x') { m.rotation.y = Math.PI / 2; m.position.set(s0, 0, c); } else m.position.set(c, 0, s0);
+      m.castShadow = m.receiveShadow = true;
+      this.world.add(m);
+    };
+    const gt = Math.max(0.1, ...p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall')).map((w) => w.t));
+    const gable = new THREE.Shape([[-a, H0], [a, H0], [a, yU(a)], [0, yU(0)], [-a, yU(-a)]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const s0 of [start, start + L - gt]) place(new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: gt, bevelEnabled: false }), mat(WALL_KINDS.wall.color3d)), s0);
+    if (!withRoof) return;
+    const e = a + o;
+    const roof = new THREE.Shape([[-e, yU(e)], [0, yU(0)], [e, yU(e)], [e, yU(e) + dT], [0, yU(0) + dT], [-e, yU(e) + dT]].map(([x, y]) => new THREE.Vector2(x, y)));
+    place(new THREE.Mesh(new THREE.ExtrudeGeometry(roof, { depth: L + 2 * go, bevelEnabled: false }), mat(r.color || '#4b4f54', { roughness: 0.9 })), start - go);
+  }
   setLabels(v) { this.showLabels = v; this.labels.visible = v; }
 
   enterWalk() {
@@ -282,11 +317,40 @@ export class View3D {
     for (const l of [...this.labels.children]) { l.element?.remove(); this.labels.remove(l); }
     const p = this.store.p;
     const k = this.lowWalls ? 0.4 : 1;
+    for (const m of this.clipMats) m.dispose();
+    this.clipMats = [];
+    const H0 = p.settings.wallHeight, F = upperFloorY(p), rg = roofGeom(p);
+    const showUpper = !this.lowWalls && this.levelView !== 'ground';
+    const hasUpper = p.roof.on || p.walls.some((w) => w.lvl) || p.items.some((i) => i.lvl) || p.zones.some((z) => z.lvl);
+    const lift = (o) => (o.lvl ? F : 0);
+    const skip = (o) => o.lvl && !showUpper;
+    // upper floor under the roof: walls and furniture are cut by the roof slopes and the flat ceiling
+    let planes = null;
+    if (p.roof.on && rg) {
+      const A = rg.along === 'x' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), base = F + p.roof.h0;
+      planes = [
+        new THREE.Plane(A.clone().multiplyScalar(-rg.tan).sub(Y), base + (rg.a + rg.c) * rg.tan).normalize(),
+        new THREE.Plane(A.clone().multiplyScalar(rg.tan).sub(Y), base + (rg.a - rg.c) * rg.tan).normalize(),
+        new THREE.Plane(Y.clone().negate(), F + p.roof.flat),
+      ];
+    }
+    const cache = new Map();
+    const clip = (obj) => {
+      if (!planes) return;
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        const one = (m) => {
+          if (!cache.has(m)) { const c = m.clone(); c.clippingPlanes = planes; c.side = THREE.DoubleSide; cache.set(m, c); this.clipMats.push(c); }
+          return cache.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      });
+    };
 
     // zones
     const ordered = zoneOrder(p.zones);
     ordered.forEach((z, rank) => {
-      if (z.points.length < 3) return;
+      if (z.points.length < 3 || skip(z)) return;
       if (this.houseOnly && z.type !== 'room' && z.type !== 'tile') return;
       const def = ZONE_TYPES[z.type] || ZONE_TYPES.room;
       const shape = new THREE.Shape(z.points.map(([x, y]) => new THREE.Vector2(x, -y)));
@@ -305,11 +369,12 @@ export class View3D {
         ? new THREE.MeshStandardMaterial({ color: z.color || def.color, transparent: true, opacity: 0.85, roughness: 0.1 })
         : mat(z.color || def.color));
       m.rotation.x = -Math.PI / 2;
-      m.position.y = y;
+      m.position.y = y + lift(z) + (z.lvl ? 0.003 : 0);
       m.receiveShadow = true;
       m.userData.ref = { kind: 'zone', id: z.id };
       this.world.add(m);
-      if (z.name && z.type !== 'plot') {
+      const covered = (z.type === 'room' || z.type === 'tile') && showUpper && hasUpper && (!z.lvl || (p.roof.on && this.levelView === 'all'));
+      if (z.name && z.type !== 'plot' && !covered) {
         const c = polyCentroid(z.points);
         const el = document.createElement('div');
         el.className = 'lbl3d';
@@ -320,7 +385,7 @@ export class View3D {
           el.appendChild(s);
         }
         const o = new CSS2DObject(el);
-        o.position.set(c.x, z.type === 'room' || z.type === 'tile' ? 1.2 * k : 0.3, c.y);
+        o.position.set(c.x, (z.type === 'room' || z.type === 'tile' ? 1.2 * k : 0.3) + lift(z), c.y);
         this.labels.add(o);
       }
     });
@@ -328,13 +393,13 @@ export class View3D {
     // walls with openings
     for (const w of p.walls) {
       const L = len(w);
-      if (L < 0.01) continue;
+      if (L < 0.01 || skip(w)) continue;
       if (this.houseOnly && w.kind && w.kind !== 'wall') continue;
       const kind = WALL_KINDS[w.kind || 'wall'] || WALL_KINDS.wall;
       const H = wallHeight(p, w) * (w.kind === 'wall' || !w.kind ? k : 1);
       const g = new THREE.Group();
       const u = dir(w);
-      g.position.set(w.x1, 0, w.y1);
+      g.position.set(w.x1, lift(w), w.y1);
       g.rotation.y = -Math.atan2(u.y, u.x);
       g.userData.ref = { kind: 'wall', id: w.id };
       const wallMat = mat(kind.color3d);
@@ -383,25 +448,28 @@ export class View3D {
         }
         if (cur < L + ext) seg(cur, L + ext, 0, H, wallMat);
       }
+      if (w.lvl) clip(g);
       this.world.add(g);
     }
 
     // items
     for (const it of p.items) {
-      if (this.houseOnly && CATALOG_BY[it.type]?.cat === 'out') continue;
+      if (skip(it) || (this.houseOnly && CATALOG_BY[it.type]?.cat === 'out')) continue;
       const g = buildItem(it);
       // stand on top of a raised zone (terrace deck) if the item is on one
       let base = 0;
-      for (const z of p.zones) {
+      if (!it.lvl) for (const z of p.zones) {
         const zd = ZONE_TYPES[z.type];
         if (zd?.depth && z.points.length > 2 && pointInPoly({ x: it.x, y: it.y }, z.points)) base = Math.max(base, zoneTop(z));
       }
-      g.position.set(it.x, base + (it.elev || 0) * (it.elev > 1 ? k : 1), it.y);
+      g.position.set(it.x, base + lift(it) + (it.elev || 0) * (it.elev > 1 ? k : 1), it.y);
       g.rotation.y = (-it.rot * Math.PI) / 180;
       if (this.lowWalls && it.h + (it.elev || 0) > 1.2 && it.type !== 'tree' && it.type !== 'pine') g.scale.y = Math.max(0.35, (2.5 * k) / (it.h + (it.elev || 0)));
       g.userData.ref = { kind: 'item', id: it.id };
+      if (it.lvl) clip(g);
       this.world.add(g);
     }
+    if (showUpper && hasUpper) this.buildUpper(p, rg, H0, F, this.levelView === 'all');
     this.labels.visible = this.showLabels;
     this.placeSun();
     this.highlight();

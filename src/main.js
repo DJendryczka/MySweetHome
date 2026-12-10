@@ -137,6 +137,17 @@ $('b3Focus').onclick = () => view.focusSelected();
 $('b3House').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); view.setHouseOnly(on); if (on) view.fit(true); };
 $('b3Top').onclick = () => view.fit(true, true);
 $('b3Low').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); view.setLowWalls(on); };
+// ---------- floors ----------
+const setLevel = (l) => {
+  store.level = l; store.sel = null; editor.draft = null;
+  for (const b of document.querySelectorAll('#lvlSeg button')) b.setAttribute('aria-pressed', String(+b.dataset.lvl === l));
+  const v = l ? 'cut' : 'all';
+  $('b3Lvl').value = v; view.setLevelView(v);
+  editor.draw(); editor.status(); store.emit('select');
+};
+for (const b of document.querySelectorAll('#lvlSeg button')) b.onclick = () => setLevel(+b.dataset.lvl);
+store.on((kind, src) => { if (kind === 'change' && src === 'load' && store.level) setLevel(0); });
+$('b3Lvl').onchange = (e) => view.setLevelView(e.target.value);
 $('b3Lab').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); view.setLabels(on); };
 $('b3Walk').onclick = () => { $('walkhint').hidden = false; view.enterWalk(); };
 view.onWalkEnd = () => { $('walkhint').hidden = true; };

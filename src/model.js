@@ -41,7 +41,7 @@ export function polyCentroid(pts) {
 }
 // bounding box of the house = all real walls (incl. thickness)
 export function houseBounds(p) {
-  const ws = p.walls.filter((w) => !w.kind || w.kind === 'wall');
+  const ws = p.walls.filter((w) => (!w.kind || w.kind === 'wall') && !w.lvl);
   if (!ws.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const w of ws) {
@@ -132,10 +132,30 @@ export function emptyProject() {
   return { app: 'MySweetHome', version: 1, name: t('s.newProject'), settings: { wallHeight: 2.5 }, walls: [], openings: [], items: [], zones: [] };
 }
 
+// ---------- upper floor + gable roof ----------
+export const ROOF_DEFAULTS = { on: false, pitch: 35, h0: 0, flat: 2.5, slab: 0.27, overhang: 0.5, thick: 0.45, knee: 1.3, axis: 'auto', color: '#4b4f54' };
+export const lvlOf = (o) => o.lvl || 0;
+export const upperFloorY = (p) => p.settings.wallHeight + p.roof.slab;
+// geometry of the gable roof over the ground-floor walls
+export function roofGeom(p) {
+  const hb = houseBounds(p);
+  if (!hb) return null;
+  const r = p.roof, wx = hb.x1 - hb.x0, wy = hb.y1 - hb.y0;
+  const along = r.axis === 'x' || r.axis === 'y' ? r.axis : wx >= wy ? 'x' : 'y';
+  const a = (along === 'x' ? wy : wx) / 2, tan = Math.tan((Math.max(5, Math.min(70, r.pitch)) * Math.PI) / 180);
+  return { hb, along, a, tan, F: upperFloorY(p), c: along === 'x' ? (hb.y0 + hb.y1) / 2 : (hb.x0 + hb.x1) / 2 };
+}
+// clear height under the roof above the upper floor, at plan point (x,y)
+export function atticCeil(p, g, x, y) {
+  const s = g.a - Math.abs((g.along === 'x' ? y : x) - g.c);
+  return Math.min(p.roof.flat, p.roof.h0 + s * g.tan);
+}
+
 export function normalize(p) {
   const e = emptyProject();
   const out = { ...e, ...p, settings: { ...e.settings, ...(p.settings || {}) } };
   for (const k of ['walls', 'openings', 'items', 'zones']) out[k] = Array.isArray(p[k]) ? p[k] : [];
+  out.roof = { ...ROOF_DEFAULTS, ...(p.roof || {}) };
   if (!out.uid) out.uid = newId('p'); // stable key for things kept outside the project (underlay)
   const wallIds = new Set(out.walls.map((w) => w.id));
   out.openings = out.openings.filter((o) => wallIds.has(o.wallId));
@@ -148,6 +168,7 @@ export class Store {
   constructor(project) {
     this.p = normalize(project);
     this.sel = null;
+    this.level = 0; // floor being edited in 2D (0 = ground, 1 = upper)
     this.undoStack = [];
     this.redoStack = [];
     this.last = JSON.stringify(this.p);
@@ -190,6 +211,7 @@ export class Store {
   load(project) {
     this.p = normalize(project);
     this.sel = null;
+    this.level = 0; // floor being edited in 2D (0 = ground, 1 = upper)
     this.undoStack = []; this.redoStack = [];
     this.last = JSON.stringify(this.p);
     this.persist();

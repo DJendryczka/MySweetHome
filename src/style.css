@@ -70,6 +70,8 @@ button, input, select { font: inherit; color: inherit; }
 .lbl3d { font: 600 12px/1.2 Inter, system-ui, sans-serif; color: #1b1f23; background: rgba(255,255,255,.9); padding: 3px 7px; border-radius: 6px; white-space: nowrap; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 .lbl3d small { display: block; font-weight: 400; opacity: .7; }
 .floatbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; pointer-events: none; }
+.floatbar .lvlseg { margin-left: 0; display: inline-flex; background: var(--panel); }
+.floatbar .lvlseg button { min-height: 26px; font-size: 13px; }
 .floatbar > * { pointer-events: auto; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .tog { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; min-height: 32px; font-size: 13px; cursor: pointer; }
 .status { position: absolute; left: 0; right: 0; bottom: 0; min-height: 26px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 10px; font-size: 12px; color: #3d4247; background: rgba(255,255,255,.9); border-top: 1px solid #e2ded6; pointer-events: none; }
