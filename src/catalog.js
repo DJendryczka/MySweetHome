@@ -3,6 +3,7 @@
 // width along x (w), depth along z (d), height (h). The "back" of an item is at -z.
 import * as THREE from 'three';
 import { t } from './i18n.js';
+import { modelInstance } from './models.js';
 
 const cache = new Map();
 export function mat(color, opts = {}) {
@@ -56,10 +57,10 @@ function table(g, { w, d, h, color }) {
 
 export const CATALOG = [
   // ---- inside ----
-  { type: 'sofa', name: 'Sofa', cat: 'in', w: 2.0, d: 0.9, h: 0.85, color: '#677788', build: seat },
-  { type: 'armchair', name: 'Fotel', cat: 'in', w: 0.85, d: 0.85, h: 0.85, color: '#677788', build: seat },
+  { type: 'sofa', model: 'loungeSofa', tint: ['carpet'], name: 'Sofa', cat: 'in', w: 2.0, d: 0.9, h: 0.85, color: '#677788', build: seat },
+  { type: 'armchair', model: 'loungeChair', tint: ['carpet'], name: 'Fotel', cat: 'in', w: 0.85, d: 0.85, h: 0.85, color: '#677788', build: seat },
   {
-    type: 'bed', name: 'Łóżko podwójne', cat: 'in', w: 1.6, d: 2.0, h: 0.56, color: '#9fb3c8',
+    type: 'bed', model: 'bedDouble', tint: ['carpet'], name: 'Łóżko podwójne', cat: 'in', w: 1.6, d: 2.0, h: 0.56, color: '#9fb3c8',
     build(g, { w, d, color }) {
       B(g, w, 0.4, d, 0, 0, 0, '#c8bfb2');
       B(g, w - 0.04, 0.14, d - 0.04, 0, 0.4, 0, WHITE);
@@ -70,11 +71,11 @@ export const CATALOG = [
     },
   },
   {
-    type: 'bed-single', name: 'Łóżko pojedyncze', cat: 'in', w: 0.9, d: 2.0, h: 0.56, color: '#b5c7a3',
+    type: 'bed-single', model: 'bedSingle', tint: ['carpet'], name: 'Łóżko pojedyncze', cat: 'in', w: 0.9, d: 2.0, h: 0.56, color: '#b5c7a3',
     build(g, it) { CATALOG_BY.bed.build(g, it); },
   },
   {
-    type: 'nightstand', name: 'Szafka nocna', cat: 'in', w: 0.45, d: 0.4, h: 0.5, color: '#9a6a45',
+    type: 'nightstand', model: 'cabinetBedDrawerTable', tint: ['wood'], name: 'Szafka nocna', cat: 'in', w: 0.45, d: 0.4, h: 0.5, color: '#9a6a45',
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w * 0.7, 0.02, 0.01, 0, h * 0.6, d / 2, DARKWOOD); },
   },
   {
@@ -86,14 +87,14 @@ export const CATALOG = [
     },
   },
   {
-    type: 'dresser', name: 'Komoda', cat: 'in', w: 1.0, d: 0.45, h: 0.8, color: '#9a6a45',
+    type: 'dresser', model: 'bookcaseClosedWide', tint: ['wood'], name: 'Komoda', cat: 'in', w: 1.0, d: 0.45, h: 0.8, color: '#9a6a45',
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       for (let i = 1; i < 3; i++) B(g, w - 0.04, 0.01, 0.01, 0, (h / 3) * i, d / 2, DARKWOOD);
     },
   },
   {
-    type: 'bookshelf', name: 'Regał', cat: 'in', w: 0.8, d: 0.3, h: 2.0, color: '#b08865',
+    type: 'bookshelf', model: 'bookcaseOpen', tint: ['wood'], name: 'Regał', cat: 'in', w: 0.8, d: 0.3, h: 2.0, color: '#b08865',
     build(g, { w, d, h, color }) {
       B(g, 0.03, h, d, -w / 2 + 0.015, 0, 0, color); B(g, 0.03, h, d, w / 2 - 0.015, 0, 0, color);
       B(g, w, h, 0.02, 0, 0, -d / 2 + 0.01, color);
@@ -101,44 +102,44 @@ export const CATALOG = [
       for (let i = 0; i <= n; i++) B(g, w, 0.025, d, 0, Math.min(i * (h / n), h - 0.025), 0, color);
     },
   },
-  { type: 'table', name: 'Stół', cat: 'in', w: 1.6, d: 0.9, h: 0.75, color: '#9a6a45', build: table },
+  { type: 'table', model: 'table', tint: ['wood'], name: 'Stół', cat: 'in', w: 1.6, d: 0.9, h: 0.75, color: '#9a6a45', build: table },
   {
-    type: 'chair', name: 'Krzesło', cat: 'in', w: 0.45, d: 0.45, h: 0.9, color: '#9a6a45',
+    type: 'chair', model: 'chair', tint: ['wood'], name: 'Krzesło', cat: 'in', w: 0.45, d: 0.45, h: 0.9, color: '#9a6a45',
     build(g, { w, d, h, color }) {
       B(g, w, 0.04, d, 0, 0.43, 0, color);
       legs(g, w, d, 0.43, DARKWOOD, 0.035, 0.01);
       B(g, w, h - 0.47, 0.04, 0, 0.47, -d / 2 + 0.02, color);
     },
   },
-  { type: 'desk', name: 'Biurko', cat: 'in', w: 1.2, d: 0.6, h: 0.75, color: '#e0dbd2', build: table },
-  { type: 'coffee-table', name: 'Stolik kawowy', cat: 'in', w: 1.0, d: 0.6, h: 0.44, color: '#9a6a45', build: table },
+  { type: 'desk', model: 'desk', tint: ['wood'], name: 'Biurko', cat: 'in', w: 1.2, d: 0.6, h: 0.75, color: '#e0dbd2', build: table },
+  { type: 'coffee-table', model: 'tableCoffee', tint: ['wood'], name: 'Stolik kawowy', cat: 'in', w: 1.0, d: 0.6, h: 0.44, color: '#9a6a45', build: table },
   {
-    type: 'tv-bench', name: 'Szafka RTV', cat: 'in', w: 1.6, d: 0.4, h: 0.5, color: '#3d3a36',
+    type: 'tv-bench', model: 'cabinetTelevision', tint: ['wood'], name: 'Szafka RTV', cat: 'in', w: 1.6, d: 0.4, h: 0.5, color: '#3d3a36',
     build(g, { w, d, h, color }) { B(g, w, h - 0.08, d, 0, 0.08, 0, color); legs(g, w, d, 0.08, '#222', 0.03); },
   },
   {
-    type: 'tv', name: 'Telewizor', cat: 'in', w: 1.2, d: 0.08, h: 0.7, color: '#111111', elev: 0.6,
+    type: 'tv', model: 'televisionModern', tint: [], name: 'Telewizor', cat: 'in', w: 1.2, d: 0.08, h: 0.7, color: '#111111', elev: 0.6,
     build(g, { w, d, h, color }) { B(g, w, h, Math.min(d, 0.05), 0, 0, 0, color); },
   },
   {
-    type: 'rug', name: 'Dywan', cat: 'in', w: 2.0, d: 1.4, h: 0.01, color: '#b7a68e',
+    type: 'rug', model: 'rugRectangle', tint: ['carpet'], name: 'Dywan', cat: 'in', w: 2.0, d: 1.4, h: 0.01, color: '#b7a68e',
     build(g, { w, d, color }) { const m = B(g, w, 0.01, d, 0, 0.005, 0, color); m.castShadow = false; },
   },
   {
-    type: 'plant', name: 'Roślina', cat: 'in', w: 0.45, d: 0.45, h: 1.1, color: '#3f7d3a', round: true,
+    type: 'plant', model: 'pottedPlant', tint: ['plant'], name: 'Roślina', cat: 'in', w: 0.45, d: 0.45, h: 1.1, color: '#3f7d3a', round: true,
     build(g, { w, h, color }) {
       Cyl(g, w * 0.36, w * 0.27, h * 0.32, 0, 0, 0, '#a0522d');
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(w * 0.9, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
       m.position.y = h * 0.62; m.scale.y = (h * 0.7) / (w * 1.8); m.castShadow = true; g.add(m);
     },
   },
-  { type: 'counter', name: 'Szafka kuchenna', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB, build: counter },
+  { type: 'counter', model: 'kitchenCabinet', tint: ['wood'], name: 'Szafka kuchenna', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB, build: counter },
   {
-    type: 'sink-counter', name: 'Zlewozmywak', cat: 'in', w: 0.8, d: 0.6, h: 0.9, color: CAB,
+    type: 'sink-counter', model: 'kitchenSink', tint: ['wood'], name: 'Zlewozmywak', cat: 'in', w: 0.8, d: 0.6, h: 0.9, color: CAB,
     build(g, it) { counter(g, it); B(g, it.w * 0.7, 0.01, it.d * 0.6, 0, it.h, 0, '#b8bdc1'); },
   },
   {
-    type: 'stove-counter', name: 'Kuchenka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
+    type: 'stove-counter', model: 'kitchenStove', tint: ['wood'], name: 'Kuchenka', cat: 'in', w: 0.6, d: 0.6, h: 0.9, color: CAB,
     build(g, it) {
       counter(g, it);
       const s = Math.min(it.w, it.d) * 0.85;
@@ -147,20 +148,20 @@ export const CATALOG = [
     },
   },
   {
-    type: 'tall-cabinet', name: 'Słupek kuchenny', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
+    type: 'tall-cabinet', model: 'kitchenFridgeBuiltIn', tint: ['wood'], name: 'Słupek kuchenny', cat: 'in', w: 0.6, d: 0.6, h: 2.15, color: CAB,
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.42, d / 2, '#bdb7ab'); },
   },
   {
-    type: 'wall-cabinet', name: 'Szafka wisząca', cat: 'in', w: 0.6, d: 0.35, h: 0.7, color: CAB, elev: 1.45,
+    type: 'wall-cabinet', model: 'kitchenCabinetUpper', tint: ['wood'], name: 'Szafka wisząca', cat: 'in', w: 0.6, d: 0.35, h: 0.7, color: CAB, elev: 1.45,
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); },
   },
   {
-    type: 'fridge', name: 'Lodówka', cat: 'in', w: 0.6, d: 0.65, h: 1.85, color: '#e8eaec',
+    type: 'fridge', model: 'kitchenFridgeLarge', tint: [], name: 'Lodówka', cat: 'in', w: 0.6, d: 0.65, h: 1.85, color: '#e8eaec',
     build(g, { w, d, h, color }) { B(g, w, h, d, 0, 0, 0, color); B(g, w - 0.02, 0.01, 0.01, 0, h * 0.62, d / 2, '#c2c6ca'); },
   },
-  { type: 'island', name: 'Wyspa kuchenna', cat: 'in', w: 1.6, d: 0.9, h: 0.9, color: CAB, build: counter },
+  { type: 'island', model: 'kitchenBar', tint: ['wood'], name: 'Wyspa kuchenna', cat: 'in', w: 1.6, d: 0.9, h: 0.9, color: CAB, build: counter },
   {
-    type: 'toilet', name: 'WC', cat: 'in', w: 0.4, d: 0.65, h: 0.8, color: WHITE,
+    type: 'toilet', model: 'toilet', tint: [], name: 'WC', cat: 'in', w: 0.4, d: 0.65, h: 0.8, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, 0.18, 0, h * 0.35, -d / 2 + 0.09, color);
       const bowl = Cyl(g, w / 2, w * 0.4, 0.4, 0, 0, 0.05, color);
@@ -177,7 +178,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'bathtub', name: 'Wanna', cat: 'in', w: 1.7, d: 0.75, h: 0.55, color: WHITE,
+    type: 'bathtub', model: 'bathtub', tint: [], name: 'Wanna', cat: 'in', w: 1.7, d: 0.75, h: 0.55, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.01, 40), mat('#cfe3ea'));
@@ -185,7 +186,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'shower', name: 'Prysznic', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE,
+    type: 'shower', model: 'shower', tint: [], name: 'Prysznic', cat: 'in', w: 0.9, d: 0.9, h: 2.0, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, 0.06, d, 0, 0, 0, color);
       const a = B(g, w, h - 0.06, 0.01, 0, 0.06, d / 2, GLASS); a.castShadow = false;
@@ -193,7 +194,7 @@ export const CATALOG = [
     },
   },
   {
-    type: 'washer', name: 'Pralka', cat: 'in', w: 0.6, d: 0.6, h: 0.85, color: WHITE,
+    type: 'washer', model: 'washer', tint: [], name: 'Pralka', cat: 'in', w: 0.6, d: 0.6, h: 0.85, color: WHITE,
     build(g, { w, d, h, color }) {
       B(g, w, h, d, 0, 0, 0, color);
       const c = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.3, w * 0.3, 0.02, 32), mat('#9aa3ab'));
@@ -234,6 +235,16 @@ export const CATALOG = [
       }
     },
   },
+  { type: 'sofa-corner', model: 'loungeSofaCorner', tint: ['carpet'], name: 'Narożnik', cat: 'in', w: 2.6, d: 2.6, h: 0.85, color: '#677788', build: seat },
+  { type: 'desk-chair', model: 'chairDesk', tint: ['carpet'], name: 'Krzesło biurowe', cat: 'in', w: 0.6, d: 0.6, h: 1.1, color: '#3d4a5c', build: seat },
+  { type: 'bar-stool', model: 'stoolBar', tint: ['carpet'], name: 'Hoker', cat: 'in', w: 0.4, d: 0.4, h: 0.75, color: '#3a3a3a', build: seat },
+  { type: 'round-table', model: 'tableRound', tint: ['wood'], name: 'Stół okrągły', cat: 'in', w: 1.1, d: 1.1, h: 0.75, color: '#9a6a45', round: true, build: table },
+  { type: 'side-table', model: 'sideTable', tint: ['wood'], name: 'Konsola', cat: 'in', w: 1.0, d: 0.4, h: 0.75, color: '#9a6a45', build: table },
+  { type: 'bunk-bed', model: 'bedBunk', tint: ['carpet'], name: 'Łóżko piętrowe', cat: 'in', w: 0.95, d: 2.0, h: 1.6, color: '#9fb3c8', build: (g, it) => CATALOG_BY.bed.build(g, it) },
+  { type: 'floor-lamp', model: 'lampRoundFloor', tint: [], name: 'Lampa stojąca', cat: 'in', w: 0.4, d: 0.4, h: 1.6, color: '#dfeaec', round: true, build: (g, { w, h }) => { Cyl(g, 0.02, 0.02, h, 0, 0, 0, '#888', 8); Cyl(g, w * 0.3, w * 0.45, 0.3, 0, h - 0.3, 0, '#fff5ca'); } },
+  { type: 'coat-rack', model: 'coatRackStanding', tint: ['wood'], name: 'Wieszak stojący', cat: 'in', w: 0.5, d: 0.5, h: 1.8, color: '#9a6a45', round: true, build: (g, { h, color }) => Cyl(g, 0.03, 0.03, h, 0, 0, 0, color, 8) },
+  { type: 'washer-dryer', model: 'washerDryerStacked', tint: [], name: 'Pralka z suszarką', cat: 'in', w: 0.6, d: 0.6, h: 1.75, color: '#f7f7f5', build: (g, { w, d, h, color }) => B(g, w, h, d, 0, 0, 0, color) },
+  { type: 'microwave', model: 'kitchenMicrowave', tint: [], name: 'Mikrofalówka', cat: 'in', w: 0.5, d: 0.38, h: 0.3, color: '#cfd6d6', elev: 0.9, build: (g, { w, d, h, color }) => B(g, w, h, d, 0, 0, 0, color) },
   // ---- outside ----
   {
     type: 'tree', name: 'Drzewo', cat: 'out', w: 3.5, d: 3.5, h: 6, color: '#4f8a3c', round: true,
@@ -387,11 +398,13 @@ export function poolShape(w, d, shape = 'rect', radius = 0.5) {
   return s;
 }
 
+export const MODEL_NAMES = () => CATALOG.filter((c) => c.model).map((c) => c.model);
 export const CATALOG_BY = Object.fromEntries(CATALOG.map((c) => [c.type, c]));
 
 export function buildItem(it) {
-  const g = new THREE.Group();
   const def = CATALOG_BY[it.type];
+  if (def?.model) { const m = modelInstance(def, it); if (m) return m; }
+  const g = new THREE.Group();
   if (def) def.build(g, it);
   else B(g, it.w, it.h, it.d, 0, 0, 0, it.color || '#999');
   return g;

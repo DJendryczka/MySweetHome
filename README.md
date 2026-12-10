@@ -68,3 +68,7 @@ Bez konfiguracji aplikacja działa lokalnie: projekt zapisuje się tylko w danej
 7. Commit i push. GitHub Actions zbuduje i opublikuje nową wersję.
 
 Klucze z `firebase-config.js` nie są tajne. Dostępu do danych pilnują reguły z `firestore.rules`.
+
+## Modele 3D
+
+Meble pochodzą z **Kenney Furniture Kit** (www.kenney.nl), licencja CC0. Używane pliki `.glb` są w `public/models/kenney`, a cała paczka w `assets-src`. Model rozciąga się do wymiarów obiektu z panelu, a kolor z panelu przemalowuje tapicerkę albo drewno. Obiekty bez modelu (np. szafa, schody, ogród) są rysowane w kodzie (`src/catalog.js`).
