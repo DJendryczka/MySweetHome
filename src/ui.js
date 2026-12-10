@@ -40,19 +40,58 @@ export function buildLibrary(host, editor) {
   }
   host.append(el('h3', {}, t('lib.zones')), el('p', { class: 'note' }, t('lib.zonesNote')), zones);
 
-  for (const [cat, title] of [['in', t('lib.in')], ['out', t('lib.out')]]) {
-    const grid = el('div', { class: 'lib' });
-    for (const d of CATALOG.filter((c) => c.cat === cat)) {
-      grid.append(el('button', { class: 'libitem', 'data-tool': 'item', 'data-arg': d.type, onclick: () => editor.setTool('item', d.type) },
-        el('i', { class: d.round ? 'round' : '', style: `background:${d.color2d || d.color}` }), d.name));
+  // furniture grouped by room; an item may sit in several groups
+  const search = el('input', { type: 'search', class: 'libsearch', placeholder: t('lib.search'), 'aria-label': t('lib.search') });
+  const results = el('div', { class: 'lib' });
+  const groupsBox = el('div', {});
+  const itemBtn = (d) => el('button', { class: 'libitem', 'data-tool': 'item', 'data-arg': d.type, onclick: () => editor.setTool('item', d.type) },
+    el('i', { class: d.round ? 'round' : d.shape === 'quarter' ? 'quarter' : '', style: `background:${d.color2d || d.color}` }), d.name);
+  const deckBtn = () => el('button', { class: 'libitem', 'data-tool': 'zone', 'data-arg': 'deck', onclick: () => editor.setTool('zone', 'deck') },
+    el('i', { style: `background:${ZONE_TYPES.deck.color}` }), t('lib.deck'));
+  let open = {};
+  try { open = JSON.parse(localStorage.getItem('mysweethome-libopen') || '{}'); } catch { /* ignore */ }
+  for (const [part, groups] of [['in', GROUPS_IN], ['out', GROUPS_OUT]]) {
+    groupsBox.append(el('h3', {}, t(part === 'in' ? 'lib.in' : 'lib.out')));
+    for (const [key, types] of groups) {
+      const items = types.map((k) => CATALOG_BY[k]).filter(Boolean);
+      const det = el('details', { class: 'libgrp', open: open[key] ?? key === 'living' },
+        el('summary', {}, t('grp.' + key), el('span', { class: 'cnt' }, String(items.length + (key === 'terrace' ? 1 : 0)))),
+        el('div', { class: 'lib' }, items.map(itemBtn), key === 'terrace' ? deckBtn() : null));
+      det.addEventListener('toggle', () => {
+        open[key] = det.open;
+        try { localStorage.setItem('mysweethome-libopen', JSON.stringify(open)); } catch { /* ignore */ }
+      });
+      groupsBox.append(det);
     }
-    if (cat === 'out') {
-      grid.append(el('button', { class: 'libitem', 'data-tool': 'zone', 'data-arg': 'deck', onclick: () => editor.setTool('zone', 'deck') },
-        el('i', { style: `background:${ZONE_TYPES.deck.color}` }), t('lib.deck')));
-    }
-    host.append(el('h3', {}, title), grid);
   }
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    groupsBox.hidden = !!q;
+    results.hidden = !q;
+    results.replaceChildren(...(q ? CATALOG.filter((d) => d.name.toLowerCase().includes(q)).map(itemBtn) : []));
+    if (q && !results.children.length) results.append(el('p', { class: 'note' }, t('lib.noResults')));
+  });
+  results.hidden = true;
+  host.append(el('h3', {}, t('lib.furniture')), search, results, groupsBox);
 }
+
+const GROUPS_IN = [
+  ['living', ['sofa', 'sofa-kk', 'sofa-corner', 'armchair', 'armchair-kk', 'coffee-table', 'tv-bench', 'tv', 'bookshelf', 'side-table', 'rug', 'rug-stripes', 'floor-lamp', 'plant']],
+  ['dining', ['table', 'round-table', 'chair', 'bar-stool', 'dresser']],
+  ['kitchen', ['counter', 'counter-corner', 'sink-counter', 'stove-counter', 'dishwasher', 'oven-tower', 'tall-cabinet', 'wall-cabinet', 'fridge', 'island', 'microwave', 'bar-stool']],
+  ['bedroom', ['bed', 'bed-kk', 'nightstand', 'wardrobe', 'dresser', 'rug', 'floor-lamp']],
+  ['guest', ['bed-single', 'bed-single-kk', 'bunk-bed', 'desk', 'desk-chair', 'wardrobe', 'bookshelf', 'nightstand']],
+  ['office', ['desk', 'desk-chair', 'bookshelf', 'side-table', 'floor-lamp', 'plant']],
+  ['bathroom', ['toilet', 'vanity', 'vanity-double', 'bathtub', 'bathtub-corner', 'shower', 'shower-quarter', 'washer']],
+  ['laundry', ['washer', 'washer-dryer', 'tall-cabinet', 'wall-cabinet', 'coat-rack']],
+  ['hall', ['coat-rack', 'dresser', 'side-table', 'wardrobe', 'plant']],
+  ['stairs', ['stairs']],
+];
+const GROUPS_OUT = [
+  ['plants', ['tree', 'pine', 'bush']],
+  ['terrace', ['garden-table', 'garden-chair', 'lounger', 'grill', 'lamp', 'pool', 'trampoline']],
+  ['buildings', ['garage', 'shed', 'greenhouse', 'car']],
+];
 export function markTool(host, tool, arg) {
   for (const b of host.querySelectorAll('[data-tool]')) {
     const on = b.dataset.tool === tool && (b.dataset.arg ?? null) === (arg ?? null);
