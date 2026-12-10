@@ -126,15 +126,17 @@ export class Props {
 
     if (sel.kind === 'item') {
       const d = CATALOG_BY[o.type] || { name: o.type };
-      const pool = o.type === 'pool', garage = o.type === 'garage';
+      const pool = o.type === 'pool', garage = o.type === 'garage', ell = d.shape === 'L';
       put(el('h2', {}, d.name),
         pool ? this.select(t('p.shape'), o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
         garage ? this.select(t('p.roof'), o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
+        ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
         o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
         o.type === 'stairs' ? this.select(t('p.railing'), o.railing || 'none', RAILINGS, (v) => (o.railing = v)) : null,
         el('div', { class: 'grid2' },
-          this.num(pool ? t('p.waterW') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
-          this.num(pool ? t('p.waterL') : t('p.depth'), o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
+          this.num(pool ? t('p.waterW') : ell ? t('p.lenBack') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
+          this.num(pool ? t('p.waterL') : ell ? t('p.lenSide') : t('p.depth'), o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),
+          ell ? this.num(o.type === 'sofa-corner' ? t('p.legDepth') : t('p.cabDepth'), d.leg(o), (v) => (o.leg = Math.max(0.3, v)), { min: 0.3 }) : null,
           this.num(pool ? t('p.poolDepth') : garage ? t('p.wallH') : t('p.height'), o.h, (v) => (o.h = Math.max(0.01, v)), { min: 0.01 }),
           pool ? this.num(t('p.edge'), (o.edge ?? 0.3) * 100, (v) => (o.edge = Math.max(0, v) / 100), { step: 5, unit: 'cm', digits: 0 })
             : garage ? this.num(t('p.gateW'), o.gateW ?? 2.5, (v) => (o.gateW = Math.max(0.6, v)), { step: 0.1, min: 0.6 })

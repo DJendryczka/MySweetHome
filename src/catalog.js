@@ -248,10 +248,10 @@ export const CATALOG = [
     },
   },
   {
-    type: 'sofa-corner', name: 'Narożnik', cat: 'in', w: 2.6, d: 2.0, h: 0.85, color: '#677788', shape: 'L', leg: (w, d) => Math.min(0.95, d * 0.5, w * 0.45),
-    build(g, { w, d, h, color }) {
-      // long part along the back, chaise along the left side
-      const sd = Math.min(0.95, d * 0.5, w * 0.45), sh = 0.42;
+    type: 'sofa-corner', name: 'Narożnik', cat: 'in', w: 2.6, d: 2.0, h: 0.85, color: '#677788', shape: 'L', props: { side: 'left', leg: 0.95 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.95, it.w - 0.3, it.d - 0.3)),
+    build(g, it) {
+      // long part along the back, chaise along the left side (mirrored for the right side)
+      const { w, d, h, color } = it, sd = CATALOG_BY['sofa-corner'].leg(it), sh = 0.42;
       B(g, w, sh, sd, 0, 0, -d / 2 + sd / 2, color);
       B(g, sd, sh, d - sd, -w / 2 + sd / 2, 0, sd / 2, color);
       B(g, w, h - sh, 0.18, 0, sh, -d / 2 + 0.09, color);
@@ -348,10 +348,10 @@ export const CATALOG = [
   },
   // ---- new kitchen / bathroom pieces ----
   {
-    type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', leg: (w, d) => Math.min(0.6, w * 0.6, d * 0.6),
-    build(g, { w, d, h, color }) {
-      // L-shaped base unit, 60 cm deep along the back and the left side
-      const k = Math.min(0.6, w * 0.6, d * 0.6);
+    type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
+    build(g, it) {
+      // L-shaped base unit along the back and the left side (mirrored for the right side)
+      const { w, d, h, color } = it, k = CATALOG_BY['counter-corner'].leg(it);
       B(g, w, h - 0.04, k, 0, 0, -d / 2 + k / 2, color); B(g, k, h - 0.04, d - k, -w / 2 + k / 2, 0, k / 2, color);
       B(g, w + 0.01, 0.04, k + 0.01, 0, h - 0.04, -d / 2 + k / 2, TOP); B(g, k + 0.01, 0.04, d - k, -w / 2 + k / 2, h - 0.04, k / 2, TOP);
       B(g, w - k - 0.04, h * 0.8, 0.01, k / 2, h * 0.08, -d / 2 + k, shade(color, 0.93));
@@ -572,6 +572,7 @@ export function buildItem(it) {
   const g = new THREE.Group();
   if (def) def.build(g, it);
   else B(g, it.w, it.h, it.d, 0, 0, 0, it.color || '#999');
+  if (def?.shape === 'L' && it.side === 'right') g.scale.x = -1;
   return g;
 }
 

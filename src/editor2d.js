@@ -919,7 +919,8 @@ export class Editor2D {
     c.beginPath();
     if (def.round) c.ellipse(0, 0, w / 2, d / 2, 0, 0, Math.PI * 2);
     else if (def.shape === 'L') {
-      const k = def.leg(it.w, it.d) * this.scale;
+      const k = def.leg(it) * this.scale;
+      if (it.side === 'right') c.scale(-1, 1);
       c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.lineTo(w / 2, -d / 2 + k); c.lineTo(-w / 2 + k, -d / 2 + k); c.lineTo(-w / 2 + k, d / 2); c.lineTo(-w / 2, d / 2); c.closePath();
     }
     else if (def.shape === 'quarter') { c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.ellipse(-w / 2, -d / 2, w, d, 0, 0, Math.PI / 2); c.closePath(); }
