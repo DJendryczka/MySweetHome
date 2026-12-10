@@ -5,6 +5,8 @@ import { View3D } from './view3d.js';
 import { buildLibrary, markTool, Props } from './ui.js';
 import { setupCloud } from './cloudui.js';
 import { setupUnderlay } from './underlayui.js';
+import { preloadModels } from './models.js';
+import { MODEL_NAMES } from './catalog.js';
 import { t, applyStatic, setLang, onLang } from './i18n.js';
 
 applyStatic();
@@ -16,6 +18,7 @@ const store = new Store(saved && saved.app === 'MySweetHome' ? saved : starterPr
 
 const editor = new Editor2D($('plan'), store);
 const view = new View3D($('v3d'), store);
+preloadModels(MODEL_NAMES(), () => view.rebuild());
 const props = new Props($('props'), store, editor);
 const lib = $('lib');
 const libPanel = $('libPanel');
