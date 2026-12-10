@@ -17,6 +17,10 @@ const el = (tag, attrs = {}, ...kids) => {
 const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 
 // ---------- library ----------
+// items that can be switched to a related kind in place
+const VARIANTS = {};
+for (const [label, types] of [['p.tubKind', ['bathtub', 'bathtub-corner']], ['p.showerKind', ['shower', 'shower-quarter']]]) for (const k of types) VARIANTS[k] = { label, types };
+
 const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['gate', ''], ['bigGate', ''], ['hedge', '']];
 
 export function buildLibrary(host, editor) {
@@ -130,6 +134,11 @@ export class Props {
       put(el('h2', {}, d.name),
         pool ? this.select(t('p.shape'), o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
         garage ? this.select(t('p.roof'), o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
+        VARIANTS[o.type] ? this.select(t(VARIANTS[o.type].label), o.type, Object.fromEntries(VARIANTS[o.type].types.map((k) => [k, CATALOG_BY[k].name])), (v) => {
+          // swap the kind but keep place and size; corner pieces need equal sides to sit in a corner
+          o.type = v;
+          if (CATALOG_BY[v].shape === 'quarter') { const m = Math.max(o.w, o.d); o.w = o.d = +Math.min(m, 1.6).toFixed(2); }
+        }) : null,
         ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
         o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
         o.type === 'stairs' ? this.select(t('p.railing'), o.railing || 'none', RAILINGS, (v) => (o.railing = v)) : null,

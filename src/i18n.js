@@ -192,6 +192,8 @@ const D = {
   'p.radius': ['Hörnradie', 'Promień narożnika', 'Corner radius'],
   'p.rot': ['Rotation', 'Obrót', 'Rotation'],
   'p.color': ['Färg', 'Kolor', 'Colour'],
+  'p.tubKind': ['Typ av badkar', 'Rodzaj wanny', 'Bathtub type'],
+  'p.showerKind': ['Typ av dusch', 'Rodzaj prysznica', 'Shower type'],
   'p.side': ['Hörnets sida', 'Strona narożnika', 'Corner side'],
   'side.left': ['Vänster', 'Lewa', 'Left'],
   'side.right': ['Höger', 'Prawa', 'Right'],
