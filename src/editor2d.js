@@ -455,6 +455,45 @@ export class Editor2D {
       if (along) for (const o of this.store.p.openings) if (o.wallId === w.id) o.offset = +(o.offset - along).toFixed(3);
     } else { w.x2 = +x.toFixed(3); w.y2 = +y.toFixed(3); }
   }
+  // clear distances from a wall to the nearest parallel wall on each side (upstairs also to the outer walls below)
+  wallGaps(w) {
+    const L = len(w);
+    if (L < 0.05 || (w.kind && w.kind !== 'wall')) return [];
+    const p = this.store.p, u = dir(w), n = { x: -u.y, y: u.x }, lvl = w.lvl || 0, hb = houseBounds(p);
+    const outer = (k) => hb && [[k.x1, k.x2, hb.x0, hb.x1], [k.y1, k.y2, hb.y0, hb.y1]].some(([a, b, lo, hi]) =>
+      [lo, hi].some((e) => Math.abs(a - e) <= k.t && Math.abs(b - e) <= k.t));
+    const best = {};
+    for (const k of p.walls) {
+      if (k === w || (k.kind && k.kind !== 'wall')) continue;
+      if ((k.lvl || 0) !== lvl && !(lvl && !k.lvl && outer(k))) continue;
+      const ku = dir(k);
+      if (Math.abs(ku.x * u.y - ku.y * u.x) > 0.02) continue;
+      const d = (k.x1 - w.x1) * n.x + (k.y1 - w.y1) * n.y, sgn = d > 0 ? 1 : -1;
+      const clear = Math.abs(d) - w.t / 2 - k.t / 2;
+      if (clear < -0.001) continue;
+      const t1 = (k.x1 - w.x1) * u.x + (k.y1 - w.y1) * u.y, t2 = (k.x2 - w.x1) * u.x + (k.y2 - w.y1) * u.y;
+      const a = Math.max(0, Math.min(t1, t2)), b = Math.min(L, Math.max(t1, t2));
+      if (b - a < 0.05) continue;
+      if (!best[sgn] || clear < best[sgn].clear) best[sgn] = { clear: +clear.toFixed(3), sgn, mid: a + (b - a) * 0.28, n }; // off-centre, so it does not cover the length label
+    }
+    return [best[-1], best[1]].filter(Boolean);
+  }
+  // shift a whole wall; walls joined at its ends follow
+  moveWallBy(w, dx, dy) {
+    const j1 = this.joined(w.x1, w.y1, w), j2 = this.joined(w.x2, w.y2, w);
+    Object.assign(w, { x1: +(w.x1 + dx).toFixed(3), y1: +(w.y1 + dy).toFixed(3), x2: +(w.x2 + dx).toFixed(3), y2: +(w.y2 + dy).toFixed(3) });
+    for (const j of j1) this.setEnd(j.w, j.end, w.x1, w.y1);
+    for (const j of j2) this.setEnd(j.w, j.end, w.x2, w.y2);
+  }
+  drawWallGaps(w) {
+    const u = dir(w), lines = [];
+    for (const g of this.wallGaps(w)) {
+      const px = w.x1 + u.x * g.mid + g.n.x * g.sgn * w.t / 2, py = w.y1 + u.y * g.mid + g.n.y * g.sgn * w.t / 2;
+      const qx = px + g.n.x * g.sgn * g.clear, qy = py + g.n.y * g.sgn * g.clear;
+      lines.push(qx < px || qy < py ? [qx, qy, px, py] : [px, py, qx, qy]);
+    }
+    this.dimLines(lines);
+  }
   // move one end of a wall to a new point; perpendicular walls joined there slide along in parallel,
   // together with the partition walls that touch them, so corners stay square
   moveWallEnd(w, end, nx, ny) {
@@ -670,6 +709,7 @@ export class Editor2D {
     // walls
     for (const w of s.walls) this.drawWall(w, isSel('wall', w.id));
     for (const o of s.openings) this.drawOpening(o, isSel('opening', o.id));
+    if (sel?.kind === 'wall') { const w = s.walls.find((w) => w.id === sel.id); if (w) this.drawWallGaps(w); }
 
     // zone labels (on top)
     c.textAlign = 'center'; c.textBaseline = 'middle';

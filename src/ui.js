@@ -221,6 +221,7 @@ export class Props {
           this.num(t('p.thick'), o.t * 100, (v) => (o.t = Math.max(1, v) / 100), { step: 1, unit: 'cm', digits: 1 }),
           this.num(t('p.height'), o.h ?? (WALL_KINDS[o.kind || 'wall'].h ?? s.p.settings.wallHeight), (v) => (o.h = Math.max(0.1, v)), { min: 0.1 }),
           this.num(t('p.angle'), ((Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180) / Math.PI + 360) % 360, (v) => this.setWallAngle(o, v), { step: 15, unit: '°', digits: 1 })),
+        ...this.wallGapFields(o),
         el('p', { class: 'note' }, t('p.note.wallLen')),
         el('p', { class: 'note' }, t('p.note.wall')),
         this.actions(this.btn(t('p.straighten'), () => { this.editor.fixWalls(o); this.done(); this.render(); })),
@@ -398,6 +399,25 @@ export class Props {
         if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
       })),
       el('p', { class: 'note fixmsg' }));
+  }
+
+  // type the clear distance to the next wall on either side; the wall moves, joined walls follow
+  wallGapFields(w) {
+    const gaps = this.editor.wallGaps(w);
+    if (!gaps.length) return [];
+    const u = dir(w);
+    const side = (g) => {
+      const nx = g.n.x * g.sgn, ny = g.n.y * g.sgn;
+      if (Math.abs(u.y) > 0.9) return nx < 0 ? 'left' : 'right';
+      if (Math.abs(u.x) > 0.9) return ny < 0 ? 'top' : 'bottom';
+      return g.sgn < 0 ? 'side1' : 'side2';
+    };
+    const rank = { left: 0, top: 0, side1: 0, right: 1, bottom: 1, side2: 1 };
+    gaps.sort((a, b) => rank[side(a)] - rank[side(b)]);
+    return [el('div', { class: 'grid2' }, ...gaps.map((g) => this.num(t('p.gap.' + side(g)), g.clear, (v) => {
+      const d = Math.max(0, v) - g.clear;
+      this.editor.moveWallBy(w, -g.n.x * g.sgn * d, -g.n.y * g.sgn * d);
+    }, { min: 0, lazy: true }))), el('p', { class: 'note' }, t('p.note.gap'))];
   }
 
   // upper floor + gable roof settings
