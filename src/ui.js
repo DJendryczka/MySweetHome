@@ -1,6 +1,6 @@
 // Left library panel + right properties panel.
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS } from './catalog.js';
-import { t, num } from './i18n.js';
+import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, zoneTop } from './model.js';
 
@@ -65,10 +65,11 @@ export function buildLibrary(host, editor) {
     }
   }
   search.addEventListener('input', () => {
-    const q = search.value.trim().toLowerCase();
+    const norm = (x) => x.toLowerCase().replace(/[\s\-()]/g, '');
+    const q = norm(search.value.trim());
     groupsBox.hidden = !!q;
     results.hidden = !q;
-    results.replaceChildren(...(q ? CATALOG.filter((d) => d.name.toLowerCase().includes(q)).map(itemBtn) : []));
+    results.replaceChildren(...(q ? CATALOG.filter((d) => norm(d.name + '|' + allNames('item.' + d.type)).includes(q)).map(itemBtn) : []));
     if (q && !results.children.length) results.append(el('p', { class: 'note' }, t('lib.noResults')));
   });
   results.hidden = true;

@@ -119,7 +119,7 @@ const D = {
   'item.sofa-corner': ['Hörnsoffa', 'Narożnik', 'Corner sofa'],
   'item.desk-chair': ['Kontorsstol', 'Krzesło biurowe', 'Office chair'],
   'item.bar-stool': ['Barstol', 'Hoker', 'Bar stool'],
-  'item.round-table': ['Runt bord', 'Stół okrągły', 'Round table'],
+  'item.round-table': ['Rundbord', 'Stół okrągły', 'Round table'],
   'item.side-table': ['Avlastningsbord', 'Konsola', 'Console table'],
   'item.bunk-bed': ['Våningssäng', 'Łóżko piętrowe', 'Bunk bed'],
   'item.floor-lamp': ['Golvlampa', 'Lampa stojąca', 'Floor lamp'],
@@ -420,6 +420,8 @@ let lang = 'sv';
 try { const s = localStorage.getItem(LS); if (s && s in IDX) lang = s; } catch { /* ignore */ }
 
 export const getLang = () => lang;
+/** all language variants of a key (for search) */
+export const allNames = (key) => (D[key] || []).join(' | ');
 export const locale = () => LOCALE[lang];
 export function t(key, params) {
   const row = D[key];
