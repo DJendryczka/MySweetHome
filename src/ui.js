@@ -2,7 +2,7 @@
 import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -424,7 +424,7 @@ export class Props {
   roofSection() {
     const p = this.store.p, r = p.roof;
     const chk = el('input', { type: 'checkbox', checked: r.on });
-    chk.addEventListener('change', () => { r.on = chk.checked; this.done(); this.render(); });
+    chk.addEventListener('change', () => { r.on = chk.checked; if (r.on && !p.walls.some((w) => w.knee)) this.makeKneeWalls(); this.done(); this.render(); });
     const out = [el('h3', {}, t('attic.title')), el('label', { class: 'tog wide' }, chk, el('span', {}, t('attic.on')))];
     if (!r.on) return [...out, el('p', { class: 'note' }, t('attic.noteOff'))];
     const L = { min: 0, step: 0.05, lazy: true };
@@ -465,15 +465,7 @@ export class Props {
       w.lvl = 1; w.knee = true; w.h = r.knee;
       p.walls.push(w);
     }
-    // gable walls upstairs: copies of the outer walls below at both gable ends, so windows can go in them
-    const near = (a, b, e, t) => Math.abs(a - e) <= t && Math.abs(b - e) <= t;
-    for (const k of p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall'))) {
-      const ends = g.along === 'x' ? [hb.x0, hb.x1].some((e) => near(k.x1, k.x2, e, k.t)) : [hb.y0, hb.y1].some((e) => near(k.y1, k.y2, e, k.t));
-      if (!ends) continue;
-      const w = makeWall(k.x1, k.y1, k.x2, k.y2, 'wall', k.t);
-      w.lvl = 1; w.gable = true;
-      p.walls.push(w);
-    }
+    addGables(p);
     return 2;
   }
 

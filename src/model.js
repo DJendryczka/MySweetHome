@@ -151,11 +151,33 @@ export function atticCeil(p, g, x, y) {
   return Math.min(p.roof.flat, p.roof.h0 + s * g.tan);
 }
 
+// gable walls upstairs at both ends of the ridge, built from the ground-floor outline, so windows can go in them
+export function addGables(p) {
+  const g = roofGeom(p);
+  if (!g) return false;
+  const old = new Set(p.walls.filter((w) => w.gable).map((w) => w.id));
+  p.walls = p.walls.filter((w) => !old.has(w.id));
+  p.openings = p.openings.filter((o) => !old.has(o.wallId));
+  const hb = g.hb, gt = Math.max(0.1, ...p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall')).map((w) => w.t)), h = gt / 2;
+  const r3 = (v) => +v.toFixed(3);
+  const lines = g.along === 'x'
+    ? [[hb.x0 + h, hb.y0 + h, hb.x0 + h, hb.y1 - h], [hb.x1 - h, hb.y0 + h, hb.x1 - h, hb.y1 - h]]
+    : [[hb.x0 + h, hb.y0 + h, hb.x1 - h, hb.y0 + h], [hb.x0 + h, hb.y1 - h, hb.x1 - h, hb.y1 - h]];
+  for (const [x1, y1, x2, y2] of lines) {
+    const w = makeWall(r3(x1), r3(y1), r3(x2), r3(y2), 'wall', gt);
+    w.lvl = 1; w.gable = true;
+    p.walls.push(w);
+  }
+  return true;
+}
+
 export function normalize(p) {
   const e = emptyProject();
   const out = { ...e, ...p, settings: { ...e.settings, ...(p.settings || {}) } };
   for (const k of ['walls', 'openings', 'items', 'zones']) out[k] = Array.isArray(p[k]) ? p[k] : [];
   out.roof = { ...ROOF_DEFAULTS, ...(p.roof || {}) };
+  // projects made before gable walls existed
+  if (out.roof.on && out.walls.some((w) => w.knee) && !out.walls.some((w) => w.gable)) addGables(out);
   if (!out.uid) out.uid = newId('p'); // stable key for things kept outside the project (underlay)
   const wallIds = new Set(out.walls.map((w) => w.id));
   out.openings = out.openings.filter((o) => wallIds.has(o.wallId));
