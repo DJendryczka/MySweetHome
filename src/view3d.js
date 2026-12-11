@@ -255,9 +255,59 @@ export class View3D {
     const gable = new THREE.Shape([[-a, H0], [a, H0], [a, yU(a)], [0, yU(0)], [-a, yU(-a)]].map(([x, y]) => new THREE.Vector2(x, y)));
     if (!p.walls.some((w) => w.gable)) for (const s0 of [start, start + L - gt]) place(new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: gt, bevelEnabled: false }), mat(WALL_KINDS.wall.color3d)), s0);
     if (!withRoof) return;
-    const e = a + o;
-    const roof = new THREE.Shape([[-e, yU(e)], [0, yU(0)], [e, yU(e)], [e, yU(e) + dT], [0, yU(0) + dT], [-e, yU(e) + dT]].map(([x, y]) => new THREE.Vector2(x, y)));
-    place(new THREE.Mesh(new THREE.ExtrudeGeometry(roof, { depth: L + 2 * go, bevelEnabled: false }), mat(r.color || '#4b4f54', { roughness: 0.9 })), start - go);
+    // two roof slabs built in the slope plane, so roof windows can cut holes in them
+    const sin = tan * cosA, cos = cosA, S = (a + o) / cos + r.thick * tan, ax = along === 'x';
+    const roofMat = mat(r.color || '#4b4f54', { roughness: 0.9 });
+    const wins = p.items.filter((it) => it.type === 'roof-window' && it.lvl);
+    for (const sg of [-1, 1]) {
+      const R = ax ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const D = ax ? new THREE.Vector3(0, sin, -sg * cos) : new THREE.Vector3(-sg * cos, sin, 0);
+      const N = new THREE.Vector3().crossVectors(R, D);
+      const Nout = ax ? new THREE.Vector3(0, cos, sg * sin) : new THREE.Vector3(sg * sin, cos, 0);
+      const E = ax ? new THREE.Vector3(start - go, F + r.h0 - o * tan, c + sg * (a + o)) : new THREE.Vector3(c + sg * (a + o), F + r.h0 - o * tan, start - go);
+      const origin = N.dot(Nout) > 0 ? E.clone() : E.clone().addScaledVector(Nout, r.thick);
+      const M = new THREE.Matrix4().makeBasis(R, D, N).setPosition(origin);
+      const shape = new THREE.Shape([[0, 0], [L + 2 * go, 0], [L + 2 * go, S], [0, S]].map(([x, y]) => new THREE.Vector2(x, y)));
+      const mine = [];
+      for (const it of wins) {
+        const acr = (ax ? it.y : it.x) - c;
+        if (Math.sign(acr || 1) !== sg) continue;
+        const uc = (ax ? it.x : it.y) - (start - go), vc = (o + a - Math.abs(acr)) / cos;
+        const u0 = uc - it.w / 2, u1 = uc + it.w / 2, v0 = Math.max(0.05, vc - it.d / 2), v1 = Math.min(S - 0.05, vc + it.d / 2);
+        if (u0 < 0.05 || u1 > L + 2 * go - 0.05 || v1 - v0 < 0.1) continue;
+        shape.holes.push(new THREE.Path([[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([x, y]) => new THREE.Vector2(x, y))));
+        mine.push({ it, u0, u1, v0, v1 });
+      }
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: r.thick, bevelEnabled: false }), roofMat);
+      slab.applyMatrix4(M); slab.castShadow = slab.receiveShadow = true;
+      this.world.add(slab);
+      // light ceiling lining on the underside (what you see from inside the attic)
+      const lining = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false }), mat('#eeebe4'));
+      lining.applyMatrix4(new THREE.Matrix4().makeBasis(R, D, N).setPosition(N.dot(Nout) > 0 ? E.clone().addScaledVector(Nout, -0.013) : E));
+      lining.receiveShadow = true;
+      this.world.add(lining);
+      // window: frame and glass in the slope plane (local z runs along N, from origin)
+      const zTop = N.dot(Nout) > 0 ? r.thick : 0, zIn = r.thick - zTop, dir = zTop > zIn ? 1 : -1;
+      for (const { it, u0, u1, v0, v1 } of mine) {
+        const g = new THREE.Group(), fc = it.color || '#3d3f42', fw = 0.06;
+        const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+        const fm = mat(fc), zt = zTop + dir * 0.03, zm = (zTop + zIn) / 2;
+        const W = u1 - u0, H = v1 - v0, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+        box(W + 0.08, fw, r.thick + 0.06, cu, v0 + fw / 2 - 0.04, zm + dir * 0.03, fm);
+        box(W + 0.08, fw, r.thick + 0.06, cu, v1 - fw / 2 + 0.04, zm + dir * 0.03, fm);
+        box(fw, H + 0.08, r.thick + 0.06, u0 + fw / 2 - 0.04, cv, zm + dir * 0.03, fm);
+        box(fw, H + 0.08, r.thick + 0.06, u1 - fw / 2 + 0.04, cv, zm + dir * 0.03, fm);
+        box(W - 0.04, H - 0.04, 0.01, cu, cv, zt - dir * 0.02, GLASS);
+        box(W - 0.04, 0.03, 0.03, cu, v1 - 0.06, zt, fm);
+        g.applyMatrix4(M);
+        g.userData.ref = { kind: 'item', id: it.id };
+        this.world.add(g);
+      }
+    }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(ax ? L + 2 * go : 0.22, 0.1, ax ? 0.22 : L + 2 * go), roofMat);
+    cap.position.set(ax ? start + L / 2 : c, yU(0) + dT + 0.02, ax ? c : start + L / 2);
+    cap.castShadow = true;
+    this.world.add(cap);
   }
   setLabels(v) { this.showLabels = v; this.labels.visible = v; }
 
@@ -457,6 +507,7 @@ export class View3D {
     // items
     for (const it of p.items) {
       if (skip(it) || (this.houseOnly && CATALOG_BY[it.type]?.cat === 'out')) continue;
+      if (it.type === 'roof-window' && it.lvl && p.roof.on) continue; // built into the roof
       const g = buildItem(it);
       // stand on top of a raised zone (terrace deck) if the item is on one
       let base = 0;

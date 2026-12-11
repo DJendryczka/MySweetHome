@@ -77,7 +77,7 @@ export function buildLibrary(host, editor) {
 }
 
 const GROUPS_IN = [
-  ['living', ['fireplace', 'sofa', 'sofa-kk', 'sofa-corner', 'armchair', 'armchair-kk', 'coffee-table', 'tv-bench', 'tv', 'bookshelf', 'side-table', 'rug', 'rug-stripes', 'floor-lamp', 'plant', 'billiard']],
+  ['living', ['fireplace', 'sofa', 'sofa-kk', 'sofa-corner', 'armchair', 'armchair-kk', 'coffee-table', 'tv-bench', 'tv', 'bookshelf', 'side-table', 'rug', 'rug-stripes', 'floor-lamp', 'plant', 'billiard', 'roof-window']],
   ['dining', ['table', 'round-table', 'chair', 'bar-stool', 'dresser']],
   ['kitchen', ['counter', 'counter-corner', 'sink-counter', 'stove-counter', 'dishwasher', 'oven-tower', 'tall-cabinet', 'wall-cabinet', 'fridge', 'island', 'microwave', 'bar-stool']],
   ['bedroom', ['bed', 'bed-kk', 'nightstand', 'wardrobe', 'dresser', 'rug', 'floor-lamp']],

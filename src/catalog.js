@@ -447,6 +447,14 @@ export const CATALOG = [
       cue.rotation.z = Math.PI / 2; cue.position.y = h + 0.012;
     },
   },
+  {
+    type: 'roof-window', name: 'Okno dachowe', cat: 'in', w: 0.78, d: 1.18, h: 0.1, color: '#3d3f42',
+    // on the upper floor with the gable roof on, it is built into the roof slope (see view3d); otherwise a flat window
+    build(g, it) {
+      B(g, it.w, 0.06, it.d, 0, 0, 0, it.color || '#3d3f42');
+      B(g, it.w - 0.1, 0.01, it.d - 0.1, 0, 0.06, 0, GLASS);
+    },
+  },
   // ---- new kitchen / bathroom pieces ----
   {
     type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
