@@ -675,6 +675,7 @@ export const CATALOG = [
       const water = new THREE.Mesh(new THREE.ShapeGeometry(poolShape(w, d, it.shape, it.radius), 24),
         new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.1 }));
       water.rotation.x = -Math.PI / 2; water.position.y = 0.03; water.receiveShadow = true; g.add(water);
+      if (it.cover && it.cover !== 'none') poolCover(g, it);
     },
   },
   {
@@ -682,6 +683,76 @@ export const CATALOG = [
     build(g, { w, h, color }) { Cyl(g, w / 2, w / 2, 0.06, 0, h - 0.06, 0, color, 32); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; B(g, 0.04, h - 0.06, 0.04, Math.cos(a) * w * 0.47, 0, Math.sin(a) * w * 0.47, '#888'); } },
   },
 ];
+// ---- pool enclosures: telescopic polycarbonate segments on rails, or a slatted roller cover ----
+export const POOL_COVERS = { none: 0, 'dome-low': 0, 'dome-high': 0, flat: 0, lean: 0, slats: 0 };
+for (const k of Object.keys(POOL_COVERS)) Object.defineProperty(POOL_COVERS, k, { get: () => t('cover.' + k), enumerable: true, configurable: true });
+export const COVER_H = { 'dome-low': 0.95, 'dome-high': 2.3, flat: 0.45, lean: 2.2 };
+const POLY = new THREE.MeshStandardMaterial({ color: 0xd8ecf7, transparent: true, opacity: 0.32, roughness: 0.15, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+const ALU = new THREE.MeshStandardMaterial({ color: 0xc4c9ce, roughness: 0.45, metalness: 0.6 });
+function poolCover(g, it) {
+  const e = it.edge ?? 0.3, alongX = it.w > it.d;
+  const across = (alongX ? it.d : it.w) + 2 * e, len = (alongX ? it.w : it.d) + 2 * e;
+  const fr = it.coverColor ? mat(it.coverColor) : ALU;
+  if (it.cover === 'slats') {
+    // automatic slatted cover lying on the water, with the roller box at one end
+    const wl = alongX ? it.w : it.d, wa = alongX ? it.d : it.w, n = Math.round(wl / 0.08);
+    const sl = new THREE.Group();
+    for (let i = 0; i < n; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(wa - 0.02, 0.025, 0.07), mat(it.coverColor || '#e9eef2', { roughness: 0.4 }));
+      b.position.set(0, 0.045, -wl / 2 + (i + 0.5) * (wl / n)); b.receiveShadow = true; sl.add(b);
+    }
+    if (it.coverOpen) sl.scale.z = 0.02, sl.position.z = -wl / 2 + 0.01;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(across, 0.45, 0.55), mat('#d9d4c8'));
+    box.position.set(0, 0.225, -len / 2 - 0.3); box.castShadow = box.receiveShadow = true;
+    const grp = new THREE.Group(); grp.add(sl, box);
+    if (alongX) grp.rotation.y = Math.PI / 2;
+    g.add(grp);
+    return;
+  }
+  const H = it.coverH || COVER_H[it.cover] || 1, W = across / 2;
+  // cross-section of the shell from one rail to the other
+  const prof = (s) => {
+    const pts = [], N = 28;
+    if (it.cover === 'flat') {
+      const r = Math.min(H * 0.9, 0.35);
+      pts.push([W, 0], [W, H - r]);
+      for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pts.push([W - r + r * Math.cos(a), H - r + r * Math.sin(a)]); }
+      for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 + (i / 8) * Math.PI / 2; pts.push([-W + r + r * Math.cos(a), H - r + r * Math.sin(a)]); }
+      pts.push([-W, 0]);
+    } else if (it.cover === 'lean') {
+      const lo = Math.min(0.6, H * 0.3);
+      pts.push([W, 0]);
+      for (let i = 0; i <= N; i++) { const x = W - (2 * W * i) / N; pts.push([x, lo + (H - lo) * Math.sin(((W - x) / (2 * W)) * Math.PI / 2)]); }
+      pts.push([-W, 0]);
+    } else for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI; pts.push([W * Math.cos(a), H * Math.sin(a)]); }
+    return pts.map(([x, y]) => new THREE.Vector2(x * s, y * s));
+  };
+  const shell = (s, th) => {
+    const o = prof(s), inner = prof(s - th / Math.max(W, H)).reverse();
+    return new THREE.Shape([...o, ...inner]);
+  };
+  const n = Math.max(2, Math.round(len / 2.2)), seg = len / n, grp = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const s = 1 - 0.025 * i, z0 = it.coverOpen ? -len / 2 + i * 0.18 : -len / 2 + i * seg, sl = seg + 0.04;
+    const skin = new THREE.Mesh(new THREE.ExtrudeGeometry(shell(s, 0.012), { depth: sl, bevelEnabled: false }), POLY);
+    skin.position.z = z0; skin.renderOrder = 2; grp.add(skin);
+    for (const zz of [z0, z0 + sl - 0.05]) {
+      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shell(s, 0.06), { depth: 0.05, bevelEnabled: false }), fr);
+      arch.position.z = zz; arch.castShadow = true; grp.add(arch);
+    }
+  }
+  // closed ends
+  for (const [i, zz] of [[0, -len / 2], [n - 1, it.coverOpen ? -len / 2 + (n - 1) * 0.18 + seg : len / 2]]) {
+    const end = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(prof(1 - 0.025 * i))), POLY);
+    end.position.z = zz; end.renderOrder = 2; grp.add(end);
+  }
+  // rails
+  for (const x of [-W, W]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, len + (it.coverOpen ? 0 : 0.1)), fr); r.position.set(x, 0.025, 0); grp.add(r); }
+  if (alongX) grp.rotation.y = Math.PI / 2;
+  grp.position.y = 0.05;
+  g.add(grp);
+}
+
 // pool outline: rect | rounded | stadium (round ends) | oval
 // garage gates: centres along the front wall and the width of each
 export function garageGates(it) {

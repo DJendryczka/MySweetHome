@@ -1077,6 +1077,13 @@ export class Editor2D {
       const e = (it.edge ?? 0.3) * this.scale, r = (it.radius ?? 0) * this.scale;
       poolPath(c, w + 2 * e, d + 2 * e, it.shape, r + e); c.fillStyle = '#d9d4c8'; c.fill(); c.stroke();
       poolPath(c, w, d, it.shape, r); c.fillStyle = it.color || '#4fa3d9'; c.fill(); c.stroke();
+      if (it.cover && it.cover !== 'none') {
+        // enclosure / roller cover outline
+        c.setLineDash([6, 4]); c.strokeStyle = '#6b7580'; c.lineWidth = 1.5;
+        if (it.cover === 'slats') {
+          for (let i = 1; i < 12; i++) { const yy = -d / 2 + (d * i) / 12, xx = -w / 2 + (w * i) / 12; c.beginPath(); if (it.w > it.d) { c.moveTo(xx, -d / 2); c.lineTo(xx, d / 2); } else { c.moveTo(-w / 2, yy); c.lineTo(w / 2, yy); } c.stroke(); }
+        } else c.strokeRect(-w / 2 - e, -d / 2 - e, w + 2 * e, d + 2 * e);
+      }
       c.setLineDash([]);
       c.restore();
       if (this.scale > 12) {

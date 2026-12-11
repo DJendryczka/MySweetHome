@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables } from './model.js';
@@ -173,6 +173,11 @@ export class Props {
       const pool = o.type === 'pool', garage = o.type === 'garage', ell = d.shape === 'L';
       put(el('h2', {}, d.name),
         pool ? this.select(t('p.shape'), o.shape || 'rect', POOL_SHAPES, (v) => { o.shape = v; if (v === 'rounded' && !(o.radius > 0)) o.radius = 0.5; }) : null,
+        pool ? this.select(t('p.cover'), o.cover || 'none', POOL_COVERS, (v) => { o.cover = v; o.coverH = null; }) : null,
+        pool && o.cover && o.cover !== 'none' ? el('div', { class: 'grid2' },
+          o.cover !== 'slats' ? this.num(t('p.coverH'), o.coverH || COVER_H[o.cover], (v) => (o.coverH = Math.max(0.2, Math.min(4, v))), { step: 0.05, min: 0.2 }) : null,
+          this.select(t('p.coverPos'), o.coverOpen ? 'open' : 'closed', { closed: t('cover.closed'), open: t('cover.open') }, (v) => (o.coverOpen = v === 'open'))) : null,
+        pool && o.cover && o.cover !== 'none' ? this.color(t('p.coverColor'), o.coverColor || (o.cover === 'slats' ? '#e9eef2' : '#c4c9ce'), (v) => (o.coverColor = v), () => (o.coverColor = null)) : null,
         garage ? this.select(t('p.roof'), o.roof || 'gable', ROOF_TYPES, (v) => (o.roof = v)) : null,
         VARIANTS[o.type] ? this.select(t(VARIANTS[o.type].label), o.type, Object.fromEntries(VARIANTS[o.type].types.map((k) => [k, CATALOG_BY[k].name])), (v) => {
           // swap the kind but keep place and size; corner pieces need equal sides to sit in a corner
