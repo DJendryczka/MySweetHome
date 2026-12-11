@@ -146,7 +146,7 @@ const setLevel = (l) => {
   editor.draw(); editor.status(); store.emit('select');
 };
 for (const b of document.querySelectorAll('#lvlSeg button')) b.onclick = () => setLevel(+b.dataset.lvl);
-store.on((kind, src) => { if (kind === 'change' && src === 'load' && store.level) setLevel(0); });
+store.on((kind, src) => { if (kind === 'change' && src === 'load') setLevel(store.level || 0); });
 $('b3Lvl').onchange = (e) => view.setLevelView(e.target.value);
 $('b3Lab').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); view.setLabels(on); };
 $('b3Walk').onclick = () => { $('walkhint').hidden = false; view.enterWalk(); };
