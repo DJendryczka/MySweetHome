@@ -463,7 +463,16 @@ export class View3D {
         b.receiveShadow = true;
         g.add(b);
       };
-      if (w.kind === 'fence') {
+      if (w.kind === 'hedge' && w.style !== 'square') {
+        // trimmed hedge: slightly tapered with a rounded top
+        const hw = w.t / 2, bw = hw * 0.85, r = Math.min(hw * 0.9, H * 0.4, 0.35), sh = new THREE.Shape();
+        sh.moveTo(-bw, 0); sh.lineTo(bw, 0); sh.lineTo(hw, H - r);
+        sh.quadraticCurveTo(hw, H, hw - r, H); sh.lineTo(-hw + r, H); sh.quadraticCurveTo(-hw, H, -hw, H - r); sh.closePath();
+        const hm = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: true, bevelSize: Math.min(0.12, hw * 0.4), bevelThickness: Math.min(0.12, hw * 0.4), bevelSegments: 4, curveSegments: 10 }),
+          new THREE.MeshStandardMaterial({ color: kind.color3d, roughness: 1 }));
+        hm.rotation.y = Math.PI / 2; hm.castShadow = hm.receiveShadow = true;
+        g.add(hm);
+      } else if (w.kind === 'fence') {
         const ops = p.openings.filter((o) => o.wallId === w.id)
           .map((o) => ({ ...o, a: Math.max(0, o.offset - o.w / 2), b: Math.min(L, o.offset + o.w / 2) }))
           .sort((a, b) => a.a - b.a);

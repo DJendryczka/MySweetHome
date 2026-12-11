@@ -36,6 +36,34 @@ function legs(g, w, d, h, color, t = 0.04, inset = 0.03) {
 }
 
 const CAB = '#ece8df', TOP = '#3a3a3a', DARKWOOD = '#5a3e2a', WHITE = '#f7f7f5';
+// soft, rounded foliage: a few lumpy spheres (deterministic per item, so it doesn't change on every redraw)
+const LEAF = new Map();
+function foliage(g, w, d, h, y0, color, seed = 1) {
+  if (!LEAF.has(color)) LEAF.set(color, new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+  const m = LEAF.get(color);
+  let sd = 0;
+  for (const ch of String(seed)) sd = (sd * 31 + ch.charCodeAt(0)) % 9973;
+  const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+  const lump = (rx, ry, rz, x, y, z) => {
+    const geo = new THREE.SphereGeometry(1, 22, 16), pos = geo.attributes.position, ph = rnd() * 6;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const k = 1 + 0.06 * Math.sin(vx * 5 + ph) * Math.sin(vy * 4 + ph * 0.7) + 0.04 * Math.sin(vz * 7 - ph);
+      pos.setXYZ(i, vx * k, vy * k, vz * k);
+    }
+    geo.computeVertexNormals();
+    const o = new THREE.Mesh(geo, m);
+    o.scale.set(rx, ry, rz); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true;
+    g.add(o);
+  };
+  const rx = w / 2, ry = h / 2, rz = d / 2;
+  lump(rx * 0.8, ry * 0.85, rz * 0.8, 0, y0 + ry * 0.95, 0);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + rnd(), s = 0.45 + rnd() * 0.15;
+    lump(rx * s, ry * (0.5 + rnd() * 0.2), rz * s, Math.cos(a) * rx * 0.45, y0 + ry * (0.6 + rnd() * 0.5), Math.sin(a) * rz * 0.45);
+  }
+}
+
 // flames: glowing cones and a warm light
 const FLAME = new THREE.MeshStandardMaterial({ color: 0xffa040, emissive: 0xff5a00, emissiveIntensity: 1.6 });
 const FLAME_CORE = new THREE.MeshStandardMaterial({ color: 0xfff1a0, emissive: 0xffc240, emissiveIntensity: 1.8 });
@@ -57,6 +85,10 @@ export const FIRE_DEFAULTS = {
   classic: { w: 1.6, d: 0.6, h: 2.5, color: '#9b4a2c' },
   stove: { w: 0.55, d: 0.5, h: 2.5, color: '#232323' },
 };
+export const BUSH_STYLES = { natural: 0, ball: 0 };
+for (const k of Object.keys(BUSH_STYLES)) Object.defineProperty(BUSH_STYLES, k, { get: () => t('bush.' + k), enumerable: true, configurable: true });
+export const HEDGE_STYLES = { round: 0, square: 0 };
+for (const k of Object.keys(HEDGE_STYLES)) Object.defineProperty(HEDGE_STYLES, k, { get: () => t('hedge.' + k), enumerable: true, configurable: true });
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 const GLASS_2SIDED = GLASS.clone(); GLASS_2SIDED.side = THREE.DoubleSide;
 // quarter-round outline: corner at back-left (-w/2, -d/2), rounded towards the front-right; inset in metres.
@@ -538,9 +570,13 @@ export const CATALOG = [
   },
   {
     type: 'bush', name: 'Krzew', cat: 'out', w: 1.2, d: 1.2, h: 1.0, color: '#5d9447', round: true,
-    build(g, { w, d, h, color }) {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color, flatShading: true }));
-      m.scale.set(w / 2, h / 2, d / 2); m.position.y = h / 2; m.castShadow = true; g.add(m);
+    build(g, it) {
+      const { w, d, h, color } = it;
+      if (it.style === 'ball') {
+        // trimmed ball (buxus / topiary)
+        const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+        m.scale.set(w / 2, h / 2, d / 2); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; g.add(m);
+      } else foliage(g, w, d, h * 0.95, 0, color, it.id);
     },
   },
   {

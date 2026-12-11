@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables } from './model.js';
@@ -179,6 +179,7 @@ export class Props {
           o.type = v;
           if (CATALOG_BY[v].shape === 'quarter') { const m = Math.max(o.w, o.d); o.w = o.d = +Math.min(m, 1.6).toFixed(2); }
         }) : null,
+        o.type === 'bush' ? this.select(t('p.bushStyle'), o.style || 'natural', BUSH_STYLES, (v) => (o.style = v)) : null,
         o.type === 'fireplace' ? this.select(t('p.fireStyle'), o.style || 'modern', FIRE_STYLES, (v) => { o.style = v; Object.assign(o, FIRE_DEFAULTS[v]); }) : null,
         ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
         o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
@@ -215,6 +216,7 @@ export class Props {
       const kindOpts = Object.fromEntries(Object.entries(WALL_KINDS).map(([k, v]) => [k, v.name]));
       put(el('h2', {}, WALL_KINDS[o.kind || 'wall'].name),
         this.select(t('p.kind'), o.kind || 'wall', kindOpts, (v) => { o.kind = v; o.t = WALL_KINDS[v].t; o.h = null; }),
+        o.kind === 'hedge' ? this.select(t('p.hedgeStyle'), o.style || 'round', HEDGE_STYLES, (v) => (o.style = v)) : null,
         o.kind === 'fence' ? this.select(t('p.fenceStyle'), o.fstyle || 'pickets', FENCE_STYLES, (v) => { o.fstyle = v; o.color = null; }) : null,
         o.kind === 'fence' ? this.color(t('p.color'), o.color || FENCE_COLORS[o.fstyle || 'pickets'], (v) => (o.color = v), () => (o.color = null)) : null,
         el('div', { class: 'grid2' },
