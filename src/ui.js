@@ -244,6 +244,7 @@ export class Props {
           this.num(t('p.height'), o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
           o.type === 'window' ? this.num(t('p.sill'), o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
           this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
+        ...this.openingGapFields(o, w),
         o.type === 'door' && !onFence ? this.actions(
           this.btn(t('p.swing'), () => { o.swing ^= 1; this.done(); }),
           this.btn(t('p.hinge'), () => { o.hinge ^= 1; this.done(); })) : null,
@@ -400,6 +401,39 @@ export class Props {
         if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
       })),
       el('p', { class: 'note fixmsg' }));
+  }
+
+  // where an opening sits between the walls around it: from its edges or its centre, centring, aligning with the other floor
+  openingGapFields(o, w) {
+    if (w.kind && w.kind !== 'wall') return [];
+    const g = this.editor.openingGaps(w, o.offset, o.w), u = dir(w), mode = this.gapMode || 'edge';
+    const [s1, s2] = Math.abs(u.x) > 0.9 ? (u.x > 0 ? ['left', 'right'] : ['right', 'left'])
+      : Math.abs(u.y) > 0.9 ? (u.y > 0 ? ['top', 'bottom'] : ['bottom', 'top']) : ['side1', 'side2'];
+    const clamp = (v) => +Math.max(o.w / 2, Math.min(g.L - o.w / 2, v)).toFixed(3);
+    const half = mode === 'edge' ? o.w / 2 : 0;
+    const f1 = this.num(t('p.ogap.' + s1), mode === 'edge' ? g.st - g.a : g.offset - g.a, (v) => (o.offset = clamp(g.a + v + half)), { lazy: true });
+    const f2 = this.num(t('p.ogap.' + s2), mode === 'edge' ? g.b - g.en : g.b - g.offset, (v) => (o.offset = clamp(g.b - v - half)), { lazy: true });
+    const fields = s1 === 'right' || s1 === 'bottom' ? [f2, f1] : [f1, f2];
+    // an opening on the other floor in the same wall line (window above window)
+    const p = this.store.p, lvl = w.lvl || 0, n = { x: -u.y, y: u.x };
+    let other = null;
+    for (const o2 of p.openings) {
+      const w2 = p.walls.find((x) => x.id === o2.wallId);
+      if (!w2 || (w2.lvl || 0) === lvl) continue;
+      const u2 = dir(w2);
+      if (Math.abs(u.x * u2.y - u.y * u2.x) > 0.02 || Math.abs((w2.x1 - w.x1) * n.x + (w2.y1 - w.y1) * n.y) > 0.25) continue;
+      const cx = w2.x1 + u2.x * o2.offset, cy = w2.y1 + u2.y * o2.offset, tt = (cx - w.x1) * u.x + (cy - w.y1) * u.y;
+      if (tt < 0 || tt > g.L) continue;
+      if (!other || Math.abs(tt - o.offset) < Math.abs(other - o.offset)) other = tt;
+    }
+    return [
+      el('h3', {}, t('p.gapsTitle')),
+      this.select(t('p.gapFrom'), mode, { edge: t('p.gapEdge'), center: t('p.gapCenter') }, (v) => { this.gapMode = v; }),
+      el('div', { class: 'grid2' }, ...fields),
+      this.actions(
+        this.btn(t('p.centreOpen'), () => { o.offset = clamp((g.a + g.b) / 2); this.done(); this.render(); }),
+        other != null ? this.btn(t(lvl ? 'p.alignBelow' : 'p.alignAbove'), () => { o.offset = clamp(other); this.done(); this.render(); }) : null),
+      el('p', { class: 'note' }, t('p.note.openGap'))];
   }
 
   // distances from an item to the walls around it: from its edge or from its centre, plus centring

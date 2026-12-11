@@ -523,6 +523,44 @@ export class Editor2D {
     this.dimLines(centre, '#e8772e');
     this.dimLines(edge);
   }
+  // walls crossing or touching wall w, as [from, to] intervals along w (their faces); upstairs also the outer walls below
+  openingSpan(w) {
+    const L = len(w), u = dir(w), lvl = w.lvl || 0, p = this.store.p, hb = houseBounds(p), faces = [];
+    const outer = (k) => hb && [[k.x1, k.x2, hb.x0, hb.x1], [k.y1, k.y2, hb.y0, hb.y1]].some(([a, b, lo, hi]) =>
+      [lo, hi].some((e) => Math.abs(a - e) <= k.t && Math.abs(b - e) <= k.t));
+    for (const k of p.walls) {
+      if (k === w || (k.kind && k.kind !== 'wall') || k.knee || len(k) < 0.05) continue;
+      if ((k.lvl || 0) !== lvl && !(lvl && !k.lvl && outer(k))) continue;
+      const ku = dir(k), cr = u.x * ku.y - u.y * ku.x;
+      if (Math.abs(cr) < 0.3) continue;
+      const dx = k.x1 - w.x1, dy = k.y1 - w.y1;
+      const tt = (dx * ku.y - dy * ku.x) / cr, ss = (dx * u.y - dy * u.x) / cr;
+      if (ss < -w.t || ss > len(k) + w.t || tt < -k.t || tt > L + k.t) continue;
+      const hw = k.t / 2 / Math.abs(cr);
+      faces.push([tt - hw, tt + hw]);
+    }
+    return { faces, L };
+  }
+  // free space around an opening along its wall: a = nearest wall face before it, b = after it
+  openingGaps(w, offset, width) {
+    const { faces, L } = this.openingSpan(w), st = offset - width / 2, en = offset + width / 2;
+    let a = -Infinity, b = Infinity;
+    for (const [f0, f1] of faces) {
+      if (f1 <= st + 1e-6 && f1 > a) a = f1;
+      if (f0 >= en - 1e-6 && f0 < b) b = f0;
+    }
+    if (a === -Infinity) a = 0;
+    if (b === Infinity) b = L;
+    return { a, b, st, en, offset, L };
+  }
+  drawOpeningGaps(w, offset, width) {
+    const g = this.openingGaps(w, offset, width), u = dir(w), n = { x: -u.y, y: u.x };
+    const P = (t, side) => { const o = side * (w.t / 2 + 16 / this.scale); return [w.x1 + u.x * t + n.x * o, w.y1 + u.y * t + n.y * o]; };
+    const seg = (t1, t2, side) => { const l = [...P(t1, side), ...P(t2, side)]; return l[2] < l[0] || l[3] < l[1] ? [l[2], l[3], l[0], l[1]] : l; };
+    const big = (m) => m * this.scale > 30;
+    this.dimLines([[g.offset - g.a, seg(g.a, g.offset, -1)], [g.b - g.offset, seg(g.offset, g.b, -1)]].filter(([m]) => big(m)).map(([, l]) => l), '#e8772e');
+    this.dimLines([[g.st - g.a, seg(g.a, g.st, 1)], [g.b - g.en, seg(g.en, g.b, 1)]].filter(([m]) => m > 0.02 && big(m)).map(([, l]) => l));
+  }
   // shift a whole wall; walls joined at its ends follow
   moveWallBy(w, dx, dy) {
     const j1 = this.joined(w.x1, w.y1, w), j2 = this.joined(w.x2, w.y2, w);
@@ -726,6 +764,8 @@ export class Editor2D {
         c.fillStyle = '#5b5750'; c.fill();
       }
       for (const it of all.items) if (!it.lvl && /stairs/.test(it.type)) this.drawItem(it, false);
+      c.globalAlpha = 0.4;
+      for (const o of all.openings) { const w = all.walls.find((x) => x.id === o.wallId); if (w && !w.lvl && (!w.kind || w.kind === 'wall')) this.drawOpening(o, false); }
       c.globalAlpha = 1;
       this.drawRoofLines();
     }
@@ -756,6 +796,17 @@ export class Editor2D {
     for (const o of s.openings) this.drawOpening(o, isSel('opening', o.id));
     if (sel?.kind === 'wall') { const w = s.walls.find((w) => w.id === sel.id); if (w) this.drawWallGaps(w); }
     if (sel?.kind === 'item') { const it = s.items.find((i) => i.id === sel.id); if (it) this.drawItemGuides(it); }
+    if (this.store.level) {
+      // openings of the floor below also show through the upstairs walls (to put windows above windows)
+      const all = this.store.p;
+      c.globalAlpha = 0.35;
+      for (const o of all.openings) { const w = all.walls.find((x) => x.id === o.wallId); if (w && !w.lvl && (!w.kind || w.kind === 'wall')) this.drawOpening(o, false); }
+      c.globalAlpha = 1;
+    }
+    if (sel?.kind === 'opening') {
+      const o = s.openings.find((o) => o.id === sel.id), w = o && s.walls.find((w) => w.id === o.wallId);
+      if (w) this.drawOpeningGaps(w, o.offset, o.w);
+    }
 
     // zone labels (on top)
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -846,6 +897,7 @@ export class Editor2D {
         c.globalAlpha = 0.7;
         this.drawOpening({ wallId: g.w.id, type: g.type, offset: g.offset, w: g.width, swing: 0, hinge: 0 }, true);
         c.globalAlpha = 1;
+        this.drawOpeningGaps(g.w, g.offset, g.width);
       }
     }
     if (this.tool === 'item' && this.toolArg) {
