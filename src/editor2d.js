@@ -478,6 +478,51 @@ export class Editor2D {
     }
     return [best[-1], best[1]].filter(Boolean);
   }
+  // distances from an item to the nearest wall face left/right/up/down, from its edge and from its centre
+  itemGaps(it) {
+    const b = itemBounds(it), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, faces = [];
+    for (const w of this.lv().walls) {
+      if (w.kind === 'hedge' || len(w) < 0.05) continue;
+      const u = dir(w), n = { x: -u.y, y: u.x }, h = (w.t || 0.05) / 2;
+      for (const sg of [-1, 1]) faces.push([w.x1 + n.x * h * sg - u.x * h, w.y1 + n.y * h * sg - u.y * h, w.x2 + n.x * h * sg + u.x * h, w.y2 + n.y * h * sg + u.y * h]);
+    }
+    const sides = { left: [-1, 0, cx - b.x0], right: [1, 0, b.x1 - cx], top: [0, -1, cy - b.y0], bottom: [0, 1, b.y1 - cy] }, out = [];
+    for (const [side, [dx, dy, half]] of Object.entries(sides)) {
+      let best = Infinity;
+      for (const [ax, ay, bx, by] of faces) {
+        const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const sv = ((ax - cx) * ey - (ay - cy) * ex) / den, r = ((ax - cx) * dy - (ay - cy) * dx) / den;
+        if (sv > 1e-6 && r >= -1e-6 && r <= 1 + 1e-6 && sv < best) best = sv;
+      }
+      if (best < 40) out.push({ side, dx, dy, half, cx, cy, b, center: +best.toFixed(3), edge: +(best - half).toFixed(3) });
+    }
+    return out;
+  }
+  drawItemGuides(it) {
+    const c = this.ctx, gaps = this.itemGaps(it);
+    if (!gaps.length) return;
+    // centre lines
+    c.strokeStyle = '#e8772e'; c.lineWidth = 1.2; c.setLineDash([6, 4]);
+    c.beginPath();
+    for (const g of gaps) { c.moveTo(this.sx(g.cx), this.sy(g.cy)); c.lineTo(this.sx(g.cx + g.dx * g.center), this.sy(g.cy + g.dy * g.center)); }
+    c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#e8772e'; c.beginPath(); c.arc(this.sx(gaps[0].cx), this.sy(gaps[0].cy), 3.5, 0, Math.PI * 2); c.fill();
+    const sort = (l) => (l[2] < l[0] || l[3] < l[1] ? [l[2], l[3], l[0], l[1]] : l);
+    const edge = [], centre = [];
+    for (const g of gaps) {
+      const hx = g.cx + g.dx * g.center, hy = g.cy + g.dy * g.center;
+      const big = (m) => m * this.scale > 34; // too short on screen for a readable label
+      if (g.edge > 0.02 && big(g.edge)) edge.push(sort([g.cx + g.dx * g.half, g.cy + g.dy * g.half, hx, hy]));
+      if (g.edge <= 0.02 || !big(g.center)) continue; // standing against this wall: centre distance is just half the depth
+      // centre dimension drawn beside the item so it does not cover the edge dimension
+      const off = (g.dx ? (g.b.y1 - g.b.y0) / 2 : (g.b.x1 - g.b.x0) / 2) + 18 / this.scale;
+      const ox = g.dx ? 0 : off, oy = g.dx ? -off : 0;
+      centre.push(sort([g.cx + ox, g.cy + oy, hx + ox, hy + oy]));
+    }
+    this.dimLines(centre, '#e8772e');
+    this.dimLines(edge);
+  }
   // shift a whole wall; walls joined at its ends follow
   moveWallBy(w, dx, dy) {
     const j1 = this.joined(w.x1, w.y1, w), j2 = this.joined(w.x2, w.y2, w);
@@ -710,6 +755,7 @@ export class Editor2D {
     for (const w of s.walls) this.drawWall(w, isSel('wall', w.id));
     for (const o of s.openings) this.drawOpening(o, isSel('opening', o.id));
     if (sel?.kind === 'wall') { const w = s.walls.find((w) => w.id === sel.id); if (w) this.drawWallGaps(w); }
+    if (sel?.kind === 'item') { const it = s.items.find((i) => i.id === sel.id); if (it) this.drawItemGuides(it); }
 
     // zone labels (on top)
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -834,7 +880,7 @@ export class Editor2D {
       if (L < 0.05) continue;
       const neg = x2 < x1 || y2 < y1;
       const X1 = this.sx(x1), Y1 = this.sy(y1), X2 = this.sx(x2), Y2 = this.sy(y2);
-      c.strokeStyle = '#1b1f23'; c.lineWidth = 1.2; c.setLineDash([]);
+      c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([]);
       c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2);
       const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
       for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
@@ -842,7 +888,7 @@ export class Editor2D {
       const txt = (neg ? '−' : '') + num(L) + ' m';
       c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = c.measureText(txt).width + 10;
-      c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
+      c.fillStyle = col; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
       c.fillStyle = '#fff'; c.fillText(txt, (X1 + X2) / 2, (Y1 + Y2) / 2);
     }
   }
@@ -865,14 +911,14 @@ export class Editor2D {
     }
     this.dimLines(lines);
   }
-  dimLines(lines) {
+  dimLines(lines, col = '#1b1f23') {
     const c = this.ctx;
     for (const [x1, y1, x2, y2] of lines) {
       const L = Math.hypot(x2 - x1, y2 - y1);
       if (L < 0.05) continue;
       const neg = x2 < x1 || y2 < y1;
       const X1 = this.sx(x1), Y1 = this.sy(y1), X2 = this.sx(x2), Y2 = this.sy(y2);
-      c.strokeStyle = '#1b1f23'; c.lineWidth = 1.2; c.setLineDash([]);
+      c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([]);
       c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2);
       const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
       for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
@@ -880,7 +926,7 @@ export class Editor2D {
       const txt = (neg ? '−' : '') + num(L) + ' m';
       c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = c.measureText(txt).width + 10;
-      c.fillStyle = '#1b1f23'; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
+      c.fillStyle = col; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
       c.fillStyle = '#fff'; c.fillText(txt, (X1 + X2) / 2, (Y1 + Y2) / 2);
     }
   }

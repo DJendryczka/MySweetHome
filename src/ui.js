@@ -195,6 +195,7 @@ export class Props {
           garage && o.roof !== 'flat' ? this.num(t('p.roofH'), o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
           pool && o.shape === 'rounded' ? this.num(t('p.radius'), o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
           this.num(t('p.rot'), o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
+        ...this.itemGapFields(o),
         this.actions(
           this.btn('↺ 90°', () => { o.rot = (o.rot + 270) % 360; this.done(); this.render(); }),
           this.btn('↻ 90°', () => { o.rot = (o.rot + 90) % 360; this.done(); this.render(); })),
@@ -399,6 +400,26 @@ export class Props {
         if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
       })),
       el('p', { class: 'note fixmsg' }));
+  }
+
+  // distances from an item to the walls around it: from its edge or from its centre, plus centring
+  itemGapFields(o) {
+    const gaps = this.editor.itemGaps(o);
+    if (!gaps.length) return [];
+    const mode = this.gapMode || 'edge', by = Object.fromEntries(gaps.map((g) => [g.side, g]));
+    const move = (dx, dy) => { o.x = +(o.x + dx).toFixed(3); o.y = +(o.y + dy).toFixed(3); };
+    const centre = [];
+    if (by.left && by.right) centre.push(this.btn(t('p.centreX'), () => { move((by.right.center - by.left.center) / 2, 0); this.done(); this.render(); }));
+    if (by.top && by.bottom) centre.push(this.btn(t('p.centreY'), () => { move(0, (by.bottom.center - by.top.center) / 2); this.done(); this.render(); }));
+    return [
+      el('h3', {}, t('p.gapsTitle')),
+      this.select(t('p.gapFrom'), mode, { edge: t('p.gapEdge'), center: t('p.gapCenter') }, (v) => { this.gapMode = v; }),
+      el('div', { class: 'grid2' }, ...['left', 'right', 'top', 'bottom'].filter((k) => by[k]).map((k) => {
+        const g = by[k], cur = g[mode];
+        return this.num(t('p.gap.' + k), cur, (v) => { const sh = cur - v; move(g.dx * sh, g.dy * sh); }, { lazy: true });
+      })),
+      centre.length ? this.actions(...centre) : null,
+      el('p', { class: 'note' }, t('p.note.itemGap'))];
   }
 
   // type the clear distance to the next wall on either side; the wall moves, joined walls follow
