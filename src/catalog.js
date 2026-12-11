@@ -414,6 +414,39 @@ export const CATALOG = [
       }
     },
   },
+  {
+    type: 'billiard', name: 'Stół bilardowy', cat: 'in', w: 2.7, d: 1.5, h: 0.8, color: '#1f7a4a',
+    build(g, it) {
+      const { w, d, h } = it, cloth = it.color || '#1f7a4a', wood = '#5a3520', r = 0.1;
+      // legs and apron
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, 0.14, h - 0.2, 0.14, sx * (w / 2 - 0.25), 0, sz * (d / 2 - 0.22), wood);
+      B(g, w - 0.12, 0.2, d - 0.12, 0, h - 0.24, 0, wood);
+      // playing bed and wooden rails
+      B(g, w - 2 * r, 0.04, d - 2 * r, 0, h - 0.06, 0, cloth);
+      for (const z of [-1, 1]) B(g, w, 0.07, r, 0, h - 0.07, z * (d / 2 - r / 2), wood);
+      for (const x of [-1, 1]) B(g, r, 0.07, d - 2 * r, x * (w / 2 - r / 2), h - 0.07, 0, wood);
+      // cushions
+      const cush = shade(cloth, 0.85);
+      for (const z of [-1, 1]) B(g, w - 2 * r - 0.1, 0.035, 0.035, 0, h - 0.02, z * (d / 2 - r - 0.0175), cush);
+      for (const x of [-1, 1]) B(g, 0.035, 0.035, d - 2 * r - 0.1, x * (w / 2 - r - 0.0175), h - 0.02, 0, cush);
+      // six pockets
+      for (const x of [-1, 0, 1]) for (const z of [-1, 1])
+        Cyl(g, 0.055, 0.055, 0.012, x * (w / 2 - r - 0.01), h - 0.016, z * (d / 2 - r - 0.01), '#111', 16);
+      // racked balls and the cue ball
+      const ball = (x, z, col) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 10), mat(col, { roughness: 0.25 }));
+        m.position.set(x, h - 0.02 + 0.028, z); m.castShadow = true; g.add(m);
+      };
+      const cols = ['#f2c21b', '#1d4fb8', '#d0312d', '#5b2a86', '#f07f1d', '#1c7a3a', '#7a1f1f', '#111111', '#f2c21b', '#1d4fb8', '#d0312d', '#5b2a86', '#f07f1d', '#1c7a3a', '#7a1f1f'];
+      let k = 0;
+      for (let row = 0; row < 5; row++) for (let i = 0; i <= row; i++)
+        ball(w / 4 + row * 0.049, (i - row / 2) * 0.057, cols[k++]);
+      ball(-w / 4, 0, '#f6f3ea');
+      // a cue lying on the table
+      const cue = Cyl(g, 0.006, 0.014, 1.45, -0.1, h + 0.012, d / 2 - r - 0.12, '#c9a26b', 10);
+      cue.rotation.z = Math.PI / 2; cue.position.y = h + 0.012;
+    },
+  },
   // ---- new kitchen / bathroom pieces ----
   {
     type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),

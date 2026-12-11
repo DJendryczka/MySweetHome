@@ -137,6 +137,7 @@ const D = {
   'item.bed-kk': ['Dubbelsäng med ram', 'Łóżko podwójne z ramą', 'Double bed with frame'],
   'item.bed-single-kk': ['Enkelsäng med ram', 'Łóżko pojedyncze z ramą', 'Single bed with frame'],
   'item.rug-stripes': ['Randig matta', 'Dywan w paski', 'Striped rug'],
+  'item.billiard': ['Biljardbord', 'Stół bilardowy', 'Pool table'],
   'item.fireplace': ['Öppen spis', 'Kominek', 'Fireplace'],
   'p.fireStyle': ['Stil', 'Styl', 'Style'],
   'fire.modern': ['Modern', 'Nowoczesny', 'Modern'],
