@@ -253,7 +253,7 @@ export class View3D {
     };
     const gt = Math.max(0.1, ...p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall')).map((w) => w.t));
     const gable = new THREE.Shape([[-a, H0], [a, H0], [a, yU(a)], [0, yU(0)], [-a, yU(-a)]].map(([x, y]) => new THREE.Vector2(x, y)));
-    for (const s0 of [start, start + L - gt]) place(new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: gt, bevelEnabled: false }), mat(WALL_KINDS.wall.color3d)), s0);
+    if (!p.walls.some((w) => w.gable)) for (const s0 of [start, start + L - gt]) place(new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: gt, bevelEnabled: false }), mat(WALL_KINDS.wall.color3d)), s0);
     if (!withRoof) return;
     const e = a + o;
     const roof = new THREE.Shape([[-e, yU(e)], [0, yU(0)], [e, yU(e)], [e, yU(e) + dT], [0, yU(0) + dT], [-e, yU(e) + dT]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -334,13 +334,15 @@ export class View3D {
         new THREE.Plane(Y.clone().negate(), F + p.roof.flat),
       ];
     }
-    const cache = new Map();
-    const clip = (obj) => {
+    const caches = [new Map(), new Map()];
+    // gable walls are cut only by the roof slopes, everything else also by the flat ceiling
+    const clip = (obj, gable = false) => {
       if (!planes) return;
+      const cache = caches[gable ? 1 : 0], pl = gable ? planes.slice(0, 2) : planes;
       obj.traverse((o) => {
         if (!o.isMesh) return;
         const one = (m) => {
-          if (!cache.has(m)) { const c = m.clone(); c.clippingPlanes = planes; c.side = THREE.DoubleSide; cache.set(m, c); this.clipMats.push(c); }
+          if (!cache.has(m)) { const c = m.clone(); c.clippingPlanes = pl; c.side = THREE.DoubleSide; cache.set(m, c); this.clipMats.push(c); }
           return cache.get(m);
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
@@ -396,7 +398,7 @@ export class View3D {
       if (L < 0.01 || skip(w)) continue;
       if (this.houseOnly && w.kind && w.kind !== 'wall') continue;
       const kind = WALL_KINDS[w.kind || 'wall'] || WALL_KINDS.wall;
-      const H = wallHeight(p, w) * (w.kind === 'wall' || !w.kind ? k : 1);
+      const H = w.gable && rg && p.roof.on ? p.roof.h0 + rg.a * rg.tan + 0.2 : wallHeight(p, w) * (w.kind === 'wall' || !w.kind ? k : 1);
       const g = new THREE.Group();
       const u = dir(w);
       g.position.set(w.x1, lift(w), w.y1);
@@ -448,7 +450,7 @@ export class View3D {
         }
         if (cur < L + ext) seg(cur, L + ext, 0, H, wallMat);
       }
-      if (w.lvl) clip(g);
+      if (w.lvl) clip(g, !!w.gable);
       this.world.add(g);
     }
 

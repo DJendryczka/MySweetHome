@@ -455,7 +455,7 @@ export class Props {
     if (s <= 0 || s >= g.a) return 0;
     const hb = g.hb, gt = Math.max(0.1, ...p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall')).map((w) => w.t));
     // drop old knee walls first
-    const old = new Set(p.walls.filter((w) => w.lvl && w.knee).map((w) => w.id));
+    const old = new Set(p.walls.filter((w) => w.lvl && (w.knee || w.gable)).map((w) => w.id));
     p.walls = p.walls.filter((w) => !old.has(w.id));
     p.openings = p.openings.filter((o) => !old.has(o.wallId));
     for (const sgn of [-1, 1]) {
@@ -463,6 +463,15 @@ export class Props {
       const [x1, y1, x2, y2] = g.along === 'x' ? [hb.x0 + gt, v, hb.x1 - gt, v] : [v, hb.y0 + gt, v, hb.y1 - gt];
       const w = makeWall(+x1.toFixed(3), +y1.toFixed(3), +x2.toFixed(3), +y2.toFixed(3), 'wall', kt);
       w.lvl = 1; w.knee = true; w.h = r.knee;
+      p.walls.push(w);
+    }
+    // gable walls upstairs: copies of the outer walls below at both gable ends, so windows can go in them
+    const near = (a, b, e, t) => Math.abs(a - e) <= t && Math.abs(b - e) <= t;
+    for (const k of p.walls.filter((w) => !w.lvl && (!w.kind || w.kind === 'wall'))) {
+      const ends = g.along === 'x' ? [hb.x0, hb.x1].some((e) => near(k.x1, k.x2, e, k.t)) : [hb.y0, hb.y1].some((e) => near(k.y1, k.y2, e, k.t));
+      if (!ends) continue;
+      const w = makeWall(k.x1, k.y1, k.x2, k.y2, 'wall', k.t);
+      w.lvl = 1; w.gable = true;
       p.walls.push(w);
     }
     return 2;
