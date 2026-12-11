@@ -874,23 +874,7 @@ export class Editor2D {
       [b.x0, midY, hb.x0, midY], [hb.x1, midY, b.x1, midY],
       [midX, b.y0, midX, hb.y0], [midX, hb.y1, midX, b.y1],
     ];
-    const c = this.ctx;
-    for (const [x1, y1, x2, y2] of lines) {
-      const L = Math.hypot(x2 - x1, y2 - y1);
-      if (L < 0.05) continue;
-      const neg = x2 < x1 || y2 < y1;
-      const X1 = this.sx(x1), Y1 = this.sy(y1), X2 = this.sx(x2), Y2 = this.sy(y2);
-      c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([]);
-      c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2);
-      const nx = (Y2 - Y1) / (L * this.scale) * 6, ny = -(X2 - X1) / (L * this.scale) * 6;
-      for (const [X, Y] of [[X1, Y1], [X2, Y2]]) { c.moveTo(X - nx, Y - ny); c.lineTo(X + nx, Y + ny); }
-      c.stroke();
-      const txt = (neg ? '−' : '') + num(L) + ' m';
-      c.font = '600 12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const w = c.measureText(txt).width + 10;
-      c.fillStyle = col; c.beginPath(); c.roundRect((X1 + X2) / 2 - w / 2, (Y1 + Y2) / 2 - 10, w, 20, 5); c.fill();
-      c.fillStyle = '#fff'; c.fillText(txt, (X1 + X2) / 2, (Y1 + Y2) / 2);
-    }
+    this.dimLines(lines);
   }
 
   // dimension lines for something next to the house: clear gap + offset along the house
