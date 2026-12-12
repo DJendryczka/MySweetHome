@@ -1,8 +1,8 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H, STAIR_TURNS, RAIL_STYLES } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables, upperFloorY } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -21,7 +21,7 @@ const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 const VARIANTS = {};
 for (const [label, types] of [['p.tubKind', ['bathtub', 'bathtub-corner']], ['p.showerKind', ['shower', 'shower-quarter']]]) for (const k of types) VARIANTS[k] = { label, types };
 
-const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['gate', ''], ['bigGate', ''], ['hedge', '']];
+const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['gate', ''], ['bigGate', ''], ['hedge', ''], ['slats', ''], ['railing', '']];
 
 export function buildLibrary(host, editor) {
   host.innerHTML = '';
@@ -189,6 +189,13 @@ export class Props {
         ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
         o.type === 'stairs' ? this.select(t('p.stairStyle'), o.style || 'solid', STAIR_STYLES, (v) => (o.style = v)) : null,
         o.type === 'stairs' ? this.select(t('p.railing'), o.railing || 'none', RAILINGS, (v) => (o.railing = v)) : null,
+        o.type === 'stairs' && o.railing && o.railing !== 'none' ? this.select(t('p.railStyle'), o.railStyle || 'metal', RAIL_STYLES, (v) => (o.railStyle = v)) : null,
+        o.type === 'stairs' ? el('div', { class: 'grid2' },
+          this.select(t('p.stairTurn'), o.turn || 'none', STAIR_TURNS, (v) => (o.turn = v)),
+          o.turn && o.turn !== 'none' ? this.num(t('p.winders'), o.winders || 3, (v) => (o.winders = Math.max(2, Math.min(4, Math.round(v)))), { step: 1, digits: 0, min: 2, max: 4, unit: '' }) : null) : null,
+        o.type === 'stairs' ? this.actions(this.btn(t('p.stairToFloor', { h: num(upperFloorY(s.p), 2) }), () => { o.h = +upperFloorY(s.p).toFixed(3); this.done(); this.render(); })) : null,
+        o.type === 'stairs' ? this.num(t('p.stairHole'), o.hole || o.d, (v) => (o.hole = Math.max(0.3, Math.min(o.d, v))), { step: 0.05, min: 0.3, lazy: true }) : null,
+        o.type === 'stairs' ? el('p', { class: 'note' }, t('p.note.stairGeom', { n: CATALOG_BY.stairs && (() => { const n = Math.max(3, Math.round((o.h || 2.5) / 0.18)); return `${n} × ${num((o.h || 2.5) / n * 100, 1)} cm`; })() })) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? t('p.waterW') : ell ? t('p.lenBack') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
           this.num(pool ? t('p.waterL') : ell ? t('p.lenSide') : t('p.depth'), o.d, (v) => (o.d = Math.max(0.01, v)), { min: 0.01 }),

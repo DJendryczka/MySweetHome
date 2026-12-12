@@ -1,5 +1,5 @@
 // 2D plan editor on a canvas: draw walls, fences, zones; place doors, windows and items; select, move, edit.
-import { CATALOG_BY, ZONE_TYPES, WALL_KINDS, garageGates } from './catalog.js';
+import { CATALOG_BY, stairGeom, ZONE_TYPES, WALL_KINDS, garageGates } from './catalog.js';
 import { t as tr, num, numShort } from './i18n.js';
 
 // rounded-rectangle / oval path centred on 0,0 (pixels)
@@ -161,7 +161,7 @@ export class Editor2D {
   }
   status() {
     const m = this.mouse, t = this.tool;
-    const key = t === 'fence' || t === 'hedge' ? 'wall' : OPEN_TOOLS[t] ? (OPEN_TOOLS[t].on === 'fence' ? 'gate' : 'opening') : t;
+    const key = t !== 'wall' && WALL_KINDS[t] ? 'wall' : OPEN_TOOLS[t] ? (OPEN_TOOLS[t].on === 'fence' ? 'gate' : 'opening') : t;
     let s = ['select', 'wall', 'zone', 'opening', 'gate', 'item', 'ulmove'].includes(key) ? tr('h.' + key)
       : key === 'calib' ? tr(this.draft ? 'h.calib2' : 'h.calib1') : '';
     if (this.typed) s = tr('h.typed', { v: this.typed });
@@ -302,7 +302,7 @@ export class Editor2D {
       } else if (hit.kind === 'zone') this.drag = { type: 'zone', z: o, p0: p, pts0: o.points.map((q) => [...q]), moved: false };
       return;
     }
-    if (t === 'wall' || t === 'fence' || t === 'hedge') {
+    if (WALL_KINDS[t]) {
       const last = this.draft?.pts.at(-1);
       const q = this.snap(p, last, e.shiftKey);
       this.addWallPoint(q);
@@ -683,7 +683,7 @@ export class Editor2D {
 
   // ---------- keyboard helpers (called from main) ----------
   key(e) {
-    const drawingWall = ['wall', 'fence', 'hedge'].includes(this.tool) && this.draft;
+    const drawingWall = !!WALL_KINDS[this.tool] && this.draft;
     if (drawingWall && /^[0-9.,]$/.test(e.key)) { this.typed += e.key === ',' ? '.' : e.key; this.status(); this.draw(); return true; }
     if (drawingWall && e.key === 'Backspace' && this.typed) { this.typed = this.typed.slice(0, -1); this.status(); this.draw(); return true; }
     if (e.key === 'Enter') {
@@ -851,7 +851,7 @@ export class Editor2D {
 
     // drafts and ghosts
     const m = this.mouse;
-    if (['wall', 'fence', 'hedge'].includes(this.tool)) {
+    if (WALL_KINDS[this.tool]) {
       const last = this.draft?.pts.at(-1);
       const q = this.snap(m, last, this.shiftDown);
       if (last) {
@@ -1054,6 +1054,9 @@ export class Editor2D {
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       c.beginPath(); c.moveTo(...P(a, h * 0.3)); c.lineTo(...P({ x: mid.x + u.x * 0.1, y: mid.y + u.y * 0.1 }, h * 0.3));
       c.moveTo(...P({ x: mid.x - u.x * 0.1, y: mid.y - u.y * 0.1 }, -h * 0.3)); c.lineTo(...P(b, -h * 0.3)); c.stroke();
+    } else if (o.type === 'gap') {
+      c.setLineDash([4, 3]); c.strokeStyle = col; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(...P(a, 0)); c.lineTo(...P(b, 0)); c.stroke(); c.setLineDash([]);
     } else {
       const hinge = o.hinge ? b : a, other = o.hinge ? a : b, s = o.swing ? -1 : 1;
       const tip = { x: hinge.x + n.x * s * o.w, y: hinge.y + n.y * s * o.w };
@@ -1108,15 +1111,26 @@ export class Editor2D {
     c.setLineDash([]);
     if (it.type === 'stairs') {
       // tread lines and an arrow pointing up the stairs (towards the back)
-      const n = Math.max(3, Math.round((it.h || 2.5) / 0.18)), sd = d / n;
+      const G = stairGeom(it), k = this.scale, sd = G.sd * k, z0 = G.z0 * k;
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.setLineDash(it.style === 'open' ? [4, 3] : []);
       c.beginPath();
-      for (let i = 1; i < n; i++) { const y = d / 2 - sd * i; c.moveTo(-w / 2, y); c.lineTo(w / 2, y); }
+      for (let i = 1; i < G.ns; i++) { const y = z0 - sd * i; c.moveTo(-w / 2, y); c.lineTo(w / 2, y); }
+      if (G.nw) { c.moveTo(-w / 2, z0); c.lineTo(w / 2, z0); }
+      for (const pts of G.winders) { c.moveTo(pts[0][0] * k, pts[0][1] * k); c.lineTo(pts[1][0] * k, pts[1][1] * k); }
       c.stroke(); c.setLineDash([]);
+      // walking line: round the turn, then straight up
       c.strokeStyle = '#1b1f23'; c.lineWidth = 1.5; c.beginPath();
-      c.moveTo(0, d / 2 - sd * 0.5); c.lineTo(0, -d / 2 + sd * 0.6);
+      if (G.nw) {
+        const P = G.pivot, sx = P[0] > 0 ? 1 : -1, r = (w / 2);
+        c.moveTo(P[0] * k, z0 + r);
+        c.arc(P[0] * k, z0, r, Math.PI / 2, sx > 0 ? Math.PI : 0, sx < 0);
+      } else c.moveTo(0, d / 2 - sd * 0.5);
+      c.lineTo(0, -d / 2 + sd * 0.6);
       c.moveTo(-Math.min(6, w * 0.2), -d / 2 + sd * 0.6 + 7); c.lineTo(0, -d / 2 + sd * 0.6); c.lineTo(Math.min(6, w * 0.2), -d / 2 + sd * 0.6 + 7);
       c.stroke();
+      if (it.hole && it.hole < it.d && this.store.level) {
+        c.setLineDash([6, 4]); c.strokeStyle = '#b5473a'; c.strokeRect(-w / 2, -d / 2, w, it.hole * k); c.setLineDash([]);
+      }
     } else
     if (it.type === 'garage') {
       // gate on the front edge, ridge line for a gable roof

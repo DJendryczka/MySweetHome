@@ -64,6 +64,34 @@ function foliage(g, w, d, h, y0, color, seed = 1) {
   }
 }
 
+// stairs: n risers; with a turn, the first nw steps are winders in a w×w square at the bottom (front, +z)
+export function stairGeom(it) {
+  const { w, d } = it, h = it.h || 2.5;
+  const n = Math.max(3, Math.round(h / 0.18)), rise = h / n;
+  const turn = it.turn === 'left' || it.turn === 'right' ? it.turn : null;
+  const nw = turn ? Math.max(2, Math.min(4, Math.round(it.winders || 3))) : 0;
+  const q = turn ? Math.min(w, d * 0.6) : 0, z0 = d / 2 - q, ns = n - nw, sd = (z0 + d / 2) / ns;
+  const winders = [];
+  let pivot = null;
+  if (turn) {
+    const s = turn === 'right' ? 1 : -1, P = [s * w / 2, z0];
+    pivot = P;
+    const hit = (f) => {
+      const dx = -s * Math.sin(f), dz = Math.cos(f);
+      const t1 = Math.abs(dx) > 1e-9 ? w / Math.abs(dx) : Infinity, t2 = dz > 1e-9 ? q / dz : Infinity, t = Math.min(t1, t2);
+      return [P[0] + dx * t, P[1] + dz * t];
+    };
+    const fc = Math.atan2(w, q); // direction of the far corner
+    for (let k = 0; k < nw; k++) {
+      const fa = (k * Math.PI) / 2 / nw, fb = ((k + 1) * Math.PI) / 2 / nw, pts = [P, hit(fa)];
+      if (fa < fc && fc < fb) pts.push([-s * w / 2, z0 + q]);
+      pts.push(hit(fb));
+      winders.push(pts);
+    }
+  }
+  return { n, rise, nw, ns, z0, sd, q, winders, pivot };
+}
+
 // flames: glowing cones and a warm light
 const FLAME = new THREE.MeshStandardMaterial({ color: 0xffa040, emissive: 0xff5a00, emissiveIntensity: 1.6 });
 const FLAME_CORE = new THREE.MeshStandardMaterial({ color: 0xfff1a0, emissive: 0xffc240, emissiveIntensity: 1.8 });
@@ -270,32 +298,43 @@ export const CATALOG = [
     type: 'stairs', name: 'Schody', cat: 'in', w: 0.9, d: 3.0, h: 2.5, color: '#b08865',
     props: { style: 'solid', railing: 'none' },
     build(g, it) {
-      const { w, d, h, color } = it;
-      const n = Math.max(3, Math.round(h / 0.18)), sd = d / n, rise = h / n;
-      // steps go up towards the back (-z)
-      if (it.style === 'open') {
-        // open riser stairs: treads on two side stringers, see-through underneath
-        const tt = 0.045, sw = 0.06, sh = 0.26;
-        for (let i = 0; i < n; i++) B(g, w - 2 * sw, tt, sd * 1.08, 0, rise * (i + 1) - tt, d / 2 - sd * (i + 0.5), color);
-        const L = Math.hypot(d, h), ang = Math.atan2(h, d);
+      const { w, d, h, color } = it, G = stairGeom(it);
+      const { n, rise, nw, z0, sd, ns } = G, open = it.style === 'open', tt = 0.045, sw = 0.06, sh = 0.26;
+      // straight flight: steps go up towards the back (-z)
+      for (let i = 0; i < ns; i++) {
+        const top = rise * (nw + i + 1), z = z0 - sd * (i + 0.5);
+        if (open) B(g, w - 2 * sw, tt, sd * 1.08, 0, top - tt, z, color);
+        else B(g, w, top, sd, 0, 0, z, color);
+      }
+      // winders: a quarter turn at the bottom, fanning round the newel post
+      G.winders.forEach((pts, k) => {
+        const top = rise * (k + 1), dep = open ? tt : top;
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: dep, bevelEnabled: false }), mat(color));
+        m.rotation.x = -Math.PI / 2; m.position.y = top - dep; m.castShadow = m.receiveShadow = true; g.add(m);
+      });
+      const y0 = rise * nw, fl = z0 + d / 2; // flight starts at height y0 and runs from z0 to the top end (-d/2)
+      if (open) {
+        const L = Math.hypot(fl, h - y0), ang = Math.atan2(h - y0, fl);
         for (const x of [-(w / 2 - sw / 2), w / 2 - sw / 2]) {
           const m = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, L), mat(color));
-          m.rotation.x = ang; m.position.set(x, h / 2 - sh * 0.35, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+          m.rotation.x = ang; m.position.set(x, (y0 + h) / 2 - sh * 0.35, (z0 - d / 2) / 2); m.castShadow = m.receiveShadow = true; g.add(m);
         }
-      } else {
-        for (let i = 0; i < n; i++) B(g, w, rise * (i + 1), sd, 0, 0, d / 2 - sd * (i + 0.5), color);
       }
-      // railing: left / right when walking up
+      if (nw) {
+        const P = G.pivot, sx = P[0] > 0 ? 1 : -1;
+        B(g, 0.09, y0 + 1.0, 0.09, P[0] - sx * 0.045, 0, P[1] + 0.045, color);
+      }
+      // railing: left / right when walking up, along the straight flight
       const sides = { left: [-1], right: [1], both: [-1, 1] }[it.railing] || [];
-      const rh = 0.9, L = Math.hypot(d, h), ang = Math.atan2(h, d), rc = '#3b3b3b';
+      const rh = 0.9, L = Math.hypot(fl, h - y0), ang = Math.atan2(h - y0, fl), wood = it.railStyle === 'slats', rc = wood ? color : '#3b3b3b';
       for (const sx of sides) {
         const x = sx * (w / 2 - 0.03);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, L), mat(rc));
-        rail.rotation.x = ang; rail.position.set(x, h / 2 + rh, 0); rail.castShadow = true; g.add(rail);
-        const posts = Math.max(2, Math.ceil(d / 0.9) + 1);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(wood ? 0.045 : 0.05, wood ? 0.095 : 0.05, L), mat(rc));
+        rail.rotation.x = ang; rail.position.set(x, (y0 + h) / 2 + rh, (z0 - d / 2) / 2); rail.castShadow = true; g.add(rail);
+        const posts = wood ? Math.max(2, Math.floor(fl / 0.105)) : Math.max(2, Math.ceil(fl / 0.9) + 1);
         for (let i = 0; i < posts; i++) {
-          const f = i / (posts - 1), z = d / 2 - f * d, y0 = Math.max(0, f * h);
-          B(g, 0.03, rh, 0.03, x, y0, z, rc);
+          const f = (i + (wood ? 0.5 : 0)) / (wood ? posts : posts - 1), z = z0 - f * fl, yb = y0 + f * (h - y0);
+          B(g, wood ? 0.045 : 0.03, rh, wood ? 0.045 : 0.03, x, yb, z, rc);
         }
       }
     },
@@ -763,6 +802,10 @@ export function garageGates(it) {
 }
 export const FENCE_STYLES = { pickets: 0, boards: 0, panel: 0, mesh: 0 };
 export const STAIR_STYLES = { solid: 0, open: 0 };
+export const STAIR_TURNS = { none: 0, left: 0, right: 0 };
+for (const k of Object.keys(STAIR_TURNS)) Object.defineProperty(STAIR_TURNS, k, { get: () => t('sturn.' + k), enumerable: true, configurable: true });
+export const RAIL_STYLES = { metal: 0, slats: 0 };
+for (const k of Object.keys(RAIL_STYLES)) Object.defineProperty(RAIL_STYLES, k, { get: () => t('rstyle.' + k), enumerable: true, configurable: true });
 export const RAILINGS = { none: 0, left: 0, right: 0, both: 0 };
 export const ROOF_TYPES = { gable: 'Dwuspadowy', mono: 'Jednospadowy', flat: 'Płaski' };
 export const POOL_SHAPES = { rect: 'Prostokątny', rounded: 'Zaokrąglone narożniki', stadium: 'Zaokrąglone końce', oval: 'Owalny' };
@@ -802,18 +845,22 @@ export const ZONE_TYPES = {
   water: { name: 'Woda / oczko wodne', color: '#5aa9d6', y: 0.014, layer: 2 },
   grass: { name: 'Trawnik', color: '#7fae5a', y: 0.006, layer: 1 },
   plot: { name: 'Granica działki', color: '#93bb6e', y: 0.003, layer: 0 },
+  void: { name: 'Otwór w stropie', color: '#ffffff', y: 0, layer: 5 },
 };
 
 export const WALL_KINDS = {
   wall: { name: 'Ściana', t: 0.12, h: null, color2d: '#2b2f33', color3d: '#f6f4ef' },
   fence: { name: 'Ogrodzenie', t: 0.05, h: 1.2, color2d: '#8b6b4a', color3d: '#9c7a55' },
   hedge: { name: 'Żywopłot', t: 0.6, h: 1.6, color2d: '#4f8a3c', color3d: '#4f8a3c' },
+  slats: { name: 'Ścianka z listew', t: 0.045, h: null, color2d: '#c9a46e', color3d: '#d8b889' },
+  railing: { name: 'Balustrada z listew', t: 0.045, h: 1.0, color2d: '#c9a46e', color3d: '#d8b889' },
 };
 
 export const OPENING_TYPES = {
   window: { name: 'Okno', w: 1.2, h: 1.2, sill: 0.9 },
   door: { name: 'Drzwi', w: 0.9, h: 2.1, sill: 0 },
   slide: { name: 'Drzwi przesuwne / tarasowe', w: 2.4, h: 2.2, sill: 0 },
+  gap: { name: 'Otwór (bez drzwi)', w: 0.9, h: 2.1, sill: 0 },
 };
 
 // ---------- translated names (read at use time, so switching language updates everything) ----------

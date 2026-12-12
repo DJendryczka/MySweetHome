@@ -252,10 +252,32 @@ export class View3D {
     const hb = rg ? rg.hb : null;
     if (!hb) return;
     const shape = new THREE.Shape([[hb.x0, hb.y0], [hb.x1, hb.y0], [hb.x1, hb.y1], [hb.x0, hb.y1]].map(([x, y]) => new THREE.Vector2(x, -y)));
+    // holes: above the stairs (the top part, as long as set) and 'opening in the floor' zones; touching holes merge into one rectangle
+    let holes = [];
     for (const it of p.items) {
       if (it.lvl || !/stairs/.test(it.type)) continue;
-      const cs = itemCorners(it);
-      shape.holes.push(new THREE.Path(cs.map((q) => new THREE.Vector2(q.x, -q.y)).reverse()));
+      const hl = Math.max(0.3, Math.min(it.d, it.hole || it.d)), r = (it.rot * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+      holes.push([[-it.w / 2, -it.d / 2], [it.w / 2, -it.d / 2], [it.w / 2, -it.d / 2 + hl], [-it.w / 2, -it.d / 2 + hl]]
+        .map(([x, z]) => [it.x + x * cs - z * sn, it.y + x * sn + z * cs]));
+    }
+    for (const z of p.zones) if (z.type === 'void' && z.lvl && z.points.length > 2) holes.push(z.points.map(([x, y]) => [x, y]));
+    const bb = (h) => { const xs = h.map((q) => q[0]), ys = h.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let i = 0; i < holes.length && !merged; i++) for (let j = i + 1; j < holes.length && !merged; j++) {
+        const A = bb(holes[i]), Bb = bb(holes[j]);
+        if (A[0] <= Bb[2] + 0.01 && Bb[0] <= A[2] + 0.01 && A[1] <= Bb[3] + 0.01 && Bb[1] <= A[3] + 0.01) {
+          const x0 = Math.min(A[0], Bb[0]), y0 = Math.min(A[1], Bb[1]), x1 = Math.max(A[2], Bb[2]), y1 = Math.max(A[3], Bb[3]);
+          holes.splice(j, 1); holes[i] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; merged = true;
+        }
+      }
+    }
+    // keep holes inside the slab
+    holes = holes.map((h) => h.map(([x, y]) => [Math.max(hb.x0 + 0.01, Math.min(hb.x1 - 0.01, x)), Math.max(hb.y0 + 0.01, Math.min(hb.y1 - 0.01, y))]));
+    for (const h of holes) {
+      const pts = h.map(([x, y]) => new THREE.Vector2(x, -y));
+      if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+      shape.holes.push(new THREE.Path(pts.reverse()));
     }
     const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: F - H0, bevelEnabled: false }), [mat('#d9c3a0'), mat(WALL_KINDS.wall.color3d)]);
     slab.rotation.x = -Math.PI / 2; slab.position.y = H0; slab.receiveShadow = slab.castShadow = true;
@@ -420,7 +442,7 @@ export class View3D {
     // zones
     const ordered = zoneOrder(p.zones);
     ordered.forEach((z, rank) => {
-      if (z.points.length < 3 || skip(z)) return;
+      if (z.points.length < 3 || skip(z) || z.type === 'void') return;
       if (this.houseOnly && z.type !== 'room' && z.type !== 'tile') return;
       const def = ZONE_TYPES[z.type] || ZONE_TYPES.room;
       const shape = new THREE.Shape(z.points.map(([x, y]) => new THREE.Vector2(x, -y)));
@@ -481,7 +503,20 @@ export class View3D {
         b.receiveShadow = true;
         g.add(b);
       };
-      if (w.kind === 'hedge' && w.style !== 'square') {
+      if (w.kind === 'slats' || w.kind === 'railing') {
+        // vertical battens (about 45 mm every 105 mm) with a top and bottom rail
+        const sl = 0.045, step = 0.105, cnt = Math.max(1, Math.floor(L / step)), rail = w.kind === 'railing';
+        const wm = mat(w.color || kind.color3d);
+        const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(sl, 1, sl), wm, cnt), M = new THREE.Matrix4();
+        const yb = rail ? 0.05 : 0, ht = H - yb - (rail ? 0.095 : 0.045);
+        for (let i = 0; i < cnt; i++) {
+          M.makeScale(1, ht, 1).setPosition((L - (cnt - 1) * step) / 2 + i * step, yb + ht / 2, 0);
+          inst.setMatrixAt(i, M);
+        }
+        inst.castShadow = inst.receiveShadow = true; g.add(inst);
+        seg(0, L, H - (rail ? 0.095 : 0.045), H, wm, rail ? 0.07 : 0.07);
+        seg(0, L, 0, rail ? 0.05 : 0.045, wm, 0.07);
+      } else if (w.kind === 'hedge' && w.style !== 'square') {
         // trimmed hedge: slightly tapered with a rounded top
         const hw = w.t / 2, bw = hw * 0.85, r = Math.min(hw * 0.9, H * 0.4, 0.35), sh = new THREE.Shape();
         sh.moveTo(-bw, 0); sh.lineTo(bw, 0); sh.lineTo(hw, H - r);
@@ -527,6 +562,8 @@ export class View3D {
           } else if (o.type === 'slide') {
             seg(o.a, o.b, 0, top, GLASS, 0.03);
             seg((o.a + o.b) / 2 - 0.02, (o.a + o.b) / 2 + 0.02, 0, top, mat('#e8e8e8'), 0.05);
+          } else if (o.type === 'gap') {
+            // plain opening, nothing in it
           } else {
             // door leaf, opened ~75°
             const hx = o.hinge ? o.b : o.a, v = o.hinge ? -1 : 1, s = o.swing ? -1 : 1;
