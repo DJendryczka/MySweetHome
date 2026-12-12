@@ -576,13 +576,17 @@ export class View3D {
             const fm = frameOf(o), h2 = FW / 2;
             bar(o.a + h2, sill + h2, o.b - h2, sill + h2, fm); bar(o.a + h2, top - h2, o.b - h2, top - h2, fm);
             bar(o.a + h2, sill + h2, o.a + h2, top - h2, fm); bar(o.b - h2, sill + h2, o.b - h2, top - h2, fm);
-            if (o.b - o.a > 1.3) bar((o.a + o.b) / 2, sill + h2, (o.a + o.b) / 2, top - h2, fm);
+            // sashes: vertical bars between panes, and an optional transom near the top
+            const np = o.panes || (o.b - o.a > 1.3 ? 2 : 1), Wd = o.b - o.a;
+            for (let i = 1; i < np; i++) { const x = o.a + (Wd * i) / np; bar(x, sill + h2, x, top - h2, fm); }
+            if (o.transom) { const y = top - Math.min(0.45, (top - sill) * 0.3); bar(o.a + h2, y, o.b - h2, y, fm); }
           } else if (o.type === 'slide') {
             seg(o.a, o.b, 0, top, GLASS, 0.03);
             const fm = frameOf(o), h2 = FW / 2;
             bar(o.a + h2, h2, o.b - h2, h2, fm); bar(o.a + h2, top - h2, o.b - h2, top - h2, fm);
             bar(o.a + h2, h2, o.a + h2, top - h2, fm); bar(o.b - h2, h2, o.b - h2, top - h2, fm);
-            bar((o.a + o.b) / 2, h2, (o.a + o.b) / 2, top - h2, fm, 0.1);
+            const np = o.panes || 2;
+            for (let i = 1; i < np; i++) { const x = o.a + ((o.b - o.a) * i) / np; bar(x, h2, x, top - h2, fm, 0.1); }
           } else if (o.type === 'gap') {
             // plain opening, nothing in it
           } else {

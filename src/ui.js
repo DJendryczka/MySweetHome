@@ -275,6 +275,9 @@ export class Props {
           this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
         !onFence && o.type !== 'gap' ? this.frameColor(t('p.frame'), o.frame || s.p.settings.frameColor || '#ffffff', (v) => (o.frame = v), () => (o.frame = null)) : null,
         !onFence && o.type !== 'gap' ? el('p', { class: 'note' }, t('p.note.frame')) : null,
+        !onFence && (o.type === 'window' || o.type === 'slide') ? el('div', { class: 'grid2' },
+          this.num(t('p.panes'), o.panes || (o.type === 'slide' ? 2 : o.w > 1.3 ? 2 : 1), (v) => (o.panes = Math.max(1, Math.min(8, Math.round(v)))), { step: 1, digits: 0, min: 1, max: 8, unit: '' }),
+          o.type === 'window' ? this.select(t('p.transom'), o.transom ? 'yes' : 'no', { no: t('p.transomNo'), yes: t('p.transomYes') }, (v) => (o.transom = v === 'yes')) : null) : null,
         ...this.windowTopFields(o, w),
         ...this.openingGapFields(o, w),
         o.type === 'door' && !onFence ? this.actions(
