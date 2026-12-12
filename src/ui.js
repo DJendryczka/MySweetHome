@@ -210,6 +210,7 @@ export class Props {
         o.type === 'stairs' ? this.actions(this.btn(t('p.stairToFloor', { h: num(upperFloorY(s.p), 2) }), () => { o.h = +upperFloorY(s.p).toFixed(3); this.done(); this.render(); })) : null,
         o.type === 'stairs' ? this.num(t('p.stairHole'), o.hole || o.d, (v) => (o.hole = Math.max(0.3, Math.min(o.d, v))), { step: 0.05, min: 0.3, lazy: true }) : null,
         ...(o.type === 'stairs' && !o.lvl ? this.stairCutFields(o) : []),
+        ...(o.type === 'stairs' && !o.lvl ? this.stairRailFields(o) : []),
         o.type === 'stairs' ? el('p', { class: 'note' }, t('p.note.stairGeom', { n: CATALOG_BY.stairs && (() => { const n = Math.max(3, Math.round((o.h || 2.5) / 0.18)); return `${n} × ${num((o.h || 2.5) / n * 100, 1)} cm`; })() })) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? t('p.waterW') : ell ? t('p.lenBack') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
@@ -480,6 +481,30 @@ export class Props {
     out.push(this.actions(this.btn(t('cut.do'), () => { this.stairCut(o, C); this.done(); this.render(); }, 'primary')));
     out.push(el('p', { class: 'note' }, t('cut.insul')));
     return out;
+  }
+  // level railing upstairs along the floor opening over the stairs (from the top step to the end of the opening)
+  stairRailFields(o) {
+    const side = this.railSide || 'left';
+    return [el('h3', {}, t('srail.title')),
+      this.select(t('srail.side'), side, { left: t('rail.left'), right: t('rail.right'), both: t('rail.both') }, (v) => { this.railSide = v; }),
+      this.actions(this.btn(t('srail.do'), () => { this.stairRail(o, this.railSide || 'left'); this.done(); this.render(); }, 'primary')),
+      el('p', { class: 'note' }, t('srail.note'))];
+  }
+  stairRail(o, side) {
+    const p = this.store.p, r = (o.rot * Math.PI) / 180;
+    const D = { x: -Math.sin(r), y: Math.cos(r) }, T = { x: o.x + (o.d / 2) * Math.sin(r), y: o.y - (o.d / 2) * Math.cos(r) }, n = { x: -D.y, y: D.x };
+    const old = new Set(p.walls.filter((w) => w.railFor === o.id).map((w) => w.id));
+    p.walls = p.walls.filter((w) => !old.has(w.id));
+    // the opening runs from the top step to the hole length (and on through a cut behind the knee wall, if there is one)
+    let len2 = Math.min(o.d, o.hole || o.d);
+    for (const z of p.zones) if (z.cutFor === o.id) for (const [x, y] of z.points) len2 = Math.max(len2, (x - T.x) * D.x + (y - T.y) * D.y);
+    const r3 = (v) => +v.toFixed(3), off = o.w / 2 + 0.03;
+    // stairs go up to -D… walking up you face -D, so "left" is +n
+    for (const sgn of side === 'both' ? [1, -1] : side === 'left' ? [1] : [-1]) {
+      const a = [T.x + n.x * off * sgn, T.y + n.y * off * sgn], b = [a[0] + D.x * len2, a[1] + D.y * len2];
+      const w = makeWall(r3(a[0]), r3(a[1]), r3(b[0]), r3(b[1]), 'railing', 0.045);
+      w.lvl = 1; w.railFor = o.id; p.walls.push(w);
+    }
   }
   stairCut(o, C) {
     const p = this.store.p, { D, T, xReq, knee, Lk } = C, kw = knee.w, kt = kw.t;

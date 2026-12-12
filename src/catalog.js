@@ -389,14 +389,17 @@ export const CATALOG = [
       }
       // railing: left / right when walking up, along the straight flight
       const sides = { left: [-1], right: [1], both: [-1, 1] }[it.railing] || [];
-      const rh = 0.9, L = Math.hypot(fl, h - y0), ang = Math.atan2(h - y0, fl), wood = it.railStyle === 'slats', rc = wood ? color : '#3b3b3b';
-      for (const sx of sides) {
+      // under a floor opening the railing stops at the opening's edge; upstairs a level railing round the opening takes over
+      const zTop = it.hole && it.hole < d - 0.05 ? Math.min(z0 - 0.3, -d / 2 + it.hole) : -d / 2;
+      const rfl = z0 - zTop, slope = (h - y0) / fl, yTop = y0 + rfl * slope;
+      const rh = 0.9, L = Math.hypot(rfl, yTop - y0), ang = Math.atan2(yTop - y0, rfl), wood = it.railStyle === 'slats', rc = wood ? color : '#3b3b3b';
+      for (const sx of rfl > 0.2 ? sides : []) {
         const x = sx * (w / 2 - 0.03);
         const rail = new THREE.Mesh(new THREE.BoxGeometry(wood ? 0.045 : 0.05, wood ? 0.095 : 0.05, L), mat(rc));
-        rail.rotation.x = ang; rail.position.set(x, (y0 + h) / 2 + rh, (z0 - d / 2) / 2); rail.castShadow = true; g.add(rail);
-        const posts = wood ? Math.max(2, Math.floor(fl / 0.105)) : Math.max(2, Math.ceil(fl / 0.9) + 1);
+        rail.rotation.x = ang; rail.position.set(x, (y0 + yTop) / 2 + rh, (z0 + zTop) / 2); rail.castShadow = true; g.add(rail);
+        const posts = wood ? Math.max(2, Math.floor(rfl / 0.105)) : Math.max(2, Math.ceil(rfl / 0.9) + 1);
         for (let i = 0; i < posts; i++) {
-          const f = (i + (wood ? 0.5 : 0)) / (wood ? posts : posts - 1), z = z0 - f * fl, yb = y0 + f * (h - y0);
+          const f = (i + (wood ? 0.5 : 0)) / (wood ? posts : posts - 1), z = z0 - f * rfl, yb = y0 + f * (yTop - y0);
           B(g, wood ? 0.045 : 0.03, rh, wood ? 0.045 : 0.03, x, yb, z, rc);
         }
       }
