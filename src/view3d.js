@@ -495,6 +495,15 @@ export class View3D {
       g.rotation.y = -Math.atan2(u.y, u.x);
       g.userData.ref = { kind: 'wall', id: w.id };
       const wallMat = mat(kind.color3d);
+      // window / door frames in the frame colour (project default, or set per opening)
+      const FW = 0.06;
+      const bar = (x0, y0, x1, y1, m, dep = 0.08) => {
+        const Lb = Math.hypot(x1 - x0, y1 - y0);
+        if (Lb < 0.01) return;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(Lb + FW, FW, dep), m);
+        b.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); b.rotation.z = Math.atan2(y1 - y0, x1 - x0); b.castShadow = true; g.add(b);
+      };
+      const frameOf = (o) => mat(o.frame || p.settings.frameColor || '#ffffff', { roughness: 0.6 });
       const seg = (s, e, h0, h1, m, t = w.t) => {
         if (e - s < 0.002 || h1 - h0 < 0.002) return;
         const b = new THREE.Mesh(new THREE.BoxGeometry(e - s, h1 - h0, t), m);
@@ -549,6 +558,11 @@ export class View3D {
             const V = (x, y) => new THREE.Vector2(x, y);
             ext(new THREE.Shape([V(o.a, H), V(o.b, H), ...pts.map(([x, y]) => V(x, Math.min(H, y)))]), w.t, -w.t / 2, wallMat);
             ext(new THREE.Shape([V(o.a, sill), V(o.b, sill), ...pts.map(([x, y]) => V(x, Math.min(H, y)))]), 0.03, -0.015, GLASS);
+            const fm = frameOf(o), h2 = FW / 2;
+            bar(o.a + h2, sill + h2, o.b - h2, sill + h2, fm);
+            bar(o.b - h2, sill + h2, o.b - h2, Math.min(H, pts[0][1]) - h2, fm);
+            bar(o.a + h2, sill + h2, o.a + h2, Math.min(H, pts[pts.length - 1][1]) - h2, fm);
+            for (let i = 0; i < pts.length - 1; i++) bar(pts[i][0], Math.min(H, pts[i][1]) - h2, pts[i + 1][0], Math.min(H, pts[i + 1][1]) - h2, fm);
             seg(o.a, o.b, 0, sill, wallMat);
             seg(o.a, o.b, sill - 0.03, sill, mat('#ffffff'), w.t + 0.06);
             cur = o.b;
@@ -559,13 +573,25 @@ export class View3D {
             seg(o.a, o.b, 0, sill, wallMat);
             seg(o.a, o.b, sill, top, GLASS, 0.03);
             seg(o.a, o.b, sill - 0.03, sill, mat('#ffffff'), w.t + 0.06);
+            const fm = frameOf(o), h2 = FW / 2;
+            bar(o.a + h2, sill + h2, o.b - h2, sill + h2, fm); bar(o.a + h2, top - h2, o.b - h2, top - h2, fm);
+            bar(o.a + h2, sill + h2, o.a + h2, top - h2, fm); bar(o.b - h2, sill + h2, o.b - h2, top - h2, fm);
+            if (o.b - o.a > 1.3) bar((o.a + o.b) / 2, sill + h2, (o.a + o.b) / 2, top - h2, fm);
           } else if (o.type === 'slide') {
             seg(o.a, o.b, 0, top, GLASS, 0.03);
-            seg((o.a + o.b) / 2 - 0.02, (o.a + o.b) / 2 + 0.02, 0, top, mat('#e8e8e8'), 0.05);
+            const fm = frameOf(o), h2 = FW / 2;
+            bar(o.a + h2, h2, o.b - h2, h2, fm); bar(o.a + h2, top - h2, o.b - h2, top - h2, fm);
+            bar(o.a + h2, h2, o.a + h2, top - h2, fm); bar(o.b - h2, h2, o.b - h2, top - h2, fm);
+            bar((o.a + o.b) / 2, h2, (o.a + o.b) / 2, top - h2, fm, 0.1);
           } else if (o.type === 'gap') {
             // plain opening, nothing in it
           } else {
-            // door leaf, opened ~75°
+            // door frame round the opening, then the leaf opened ~75°
+            const fm = frameOf(o), h2 = 0.025;
+            for (const [x0, y0, x1, y1] of [[o.a + h2, 0, o.a + h2, top], [o.b - h2, 0, o.b - h2, top], [o.a, top - h2, o.b, top - h2]]) {
+              const Lb = Math.hypot(x1 - x0, y1 - y0), bb = new THREE.Mesh(new THREE.BoxGeometry(Lb, 0.05, w.t + 0.02), fm);
+              bb.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); bb.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(bb);
+            }
             const hx = o.hinge ? o.b : o.a, v = o.hinge ? -1 : 1, s = o.swing ? -1 : 1;
             const ang = (75 * Math.PI) / 180, lw = o.b - o.a - 0.02;
             const dx = Math.cos(ang) * v, dz = Math.sin(ang) * s;

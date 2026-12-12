@@ -21,6 +21,7 @@ const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 const VARIANTS = {};
 for (const [label, types] of [['p.tubKind', ['bathtub', 'bathtub-corner']], ['p.showerKind', ['shower', 'shower-quarter']]]) for (const k of types) VARIANTS[k] = { label, types };
 
+const FRAME_COLORS = [['#ffffff', 'white'], ['#3c3f43', 'anthracite'], ['#1f1f1f', 'black'], ['#5a3d2b', 'brown'], ['#7b5236', 'walnut'], ['#b8885a', 'oak'], ['#8c8f91', 'grey']];
 const TOOLS = [['select', 'V'], ['wall', 'W'], ['door', 'D'], ['window', 'O'], ['slide', ''], ['fence', 'F'], ['gate', ''], ['bigGate', ''], ['hedge', ''], ['slats', ''], ['railing', '']];
 
 export function buildLibrary(host, editor) {
@@ -135,6 +136,16 @@ export class Props {
     inp.addEventListener('change', () => this.done());
     return el('label', { class: 'field wide' }, el('span', {}, label),
       el('div', { class: 'row' }, inp, reset ? el('button', { class: 'btn sm', type: 'button', onclick: () => { reset(); this.done(); this.render(); } }, t('btn.default')) : null));
+  }
+  // colour picker plus a row of ready-made frame colours
+  frameColor(label, value, set, reset) {
+    const f = this.color(label, value, set, reset);
+    const row = el('div', { class: 'swatches' }, FRAME_COLORS.map(([c, k]) => el('button', {
+      type: 'button', class: 'swatch' + ((value || '').toLowerCase() === c ? ' on' : ''), title: t('fc.' + k), 'aria-label': t('fc.' + k), style: `background:${c}`,
+      onclick: () => { set(c); this.done(); this.render(); },
+    })));
+    f.append(row);
+    return f;
   }
   actions(...btns) { return el('div', { class: 'actions' }, btns); }
   btn(label, fn, cls = '') { return el('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label); }
@@ -262,6 +273,8 @@ export class Props {
           this.num(t('p.height'), o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
           o.type === 'window' ? this.num(t('p.sill'), o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
           this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
+        !onFence && o.type !== 'gap' ? this.frameColor(t('p.frame'), o.frame || s.p.settings.frameColor || '#ffffff', (v) => (o.frame = v), () => (o.frame = null)) : null,
+        !onFence && o.type !== 'gap' ? el('p', { class: 'note' }, t('p.note.frame')) : null,
         ...this.windowTopFields(o, w),
         ...this.openingGapFields(o, w),
         o.type === 'door' && !onFence ? this.actions(
@@ -637,6 +650,7 @@ export class Props {
     put(el('h2', {}, t('p.project')),
       this.text(t('p.pname'), p.name, (v) => { p.name = v; document.getElementById('pname').value = v; }),
       this.num(t('p.defWallH'), p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
+      this.frameColor(t('p.frameDef'), p.settings.frameColor || '#ffffff', (v) => (p.settings.frameColor = v), () => (p.settings.frameColor = null)),
       this.houseSize(),
       ...this.roofSection(),
       el('div', { class: 'stat' }, el('span', {}, t('p.roomsArea')), el('b', {}, area(rooms))),
