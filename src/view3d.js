@@ -81,12 +81,14 @@ function buildFence(g, w, L, H, ops) {
 }
 
 // top line of a shaped window, from its right end (b) back to its left end (a)
-function winTop(o, a, b, sill, top, k = 1) {
+function winTop(o, a, b, sill, top, k = 1, L = 0) {
   const W = b - a, min = sill + 0.1, pts = [];
+  // auto: the higher side faces the middle of the wall (under the ridge on a gable)
+  const high = o.topHigh === 'start' || o.topHigh === 'end' ? o.topHigh : (a + b) / 2 < L / 2 ? 'end' : 'start';
   const tan = Math.tan(((o.topAngle ?? 35) * Math.PI) / 180);
   const N = o.topShape === 'arch' ? 24 : 1;
   const y = (x) => {
-    if (o.topShape === 'slope') return Math.max(min, top - (o.topHigh === 'end' ? b - x : x - a) * tan * k);
+    if (o.topShape === 'slope') return Math.max(min, top - (high === 'end' ? b - x : x - a) * tan * k);
     if (o.topShape === 'gable') return Math.max(min, top - Math.abs(x - (a + b) / 2) * tan * k);
     const rise = Math.min(top - min, (o.topRise ?? W / 2) * k), u = (x - (a + b) / 2) / (W / 2);
     return top - rise + rise * Math.sqrt(Math.max(0, 1 - u * u));
@@ -504,7 +506,7 @@ export class View3D {
           const top = Math.min(H, (o.sill + o.h) * k), sill = Math.min(H, o.sill * k);
           if (o.type === 'window' && o.topShape && o.topShape !== 'rect') {
             // window with a sloped, pointed or arched top: wall above and glass follow the top line
-            const pts = winTop(o, o.a, o.b, sill, top, k);
+            const pts = winTop(o, o.a, o.b, sill, top, k, L);
             const ext = (shape, d, z, m) => {
               const ms = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false }), m);
               ms.position.z = z; ms.castShadow = m !== GLASS; ms.receiveShadow = true; g.add(ms);

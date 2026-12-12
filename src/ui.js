@@ -423,7 +423,11 @@ export class Props {
     })];
     if (sh === 'slope' || sh === 'gable') out.push(el('div', { class: 'grid2' },
       this.num(t('p.topAngle'), o.topAngle ?? 35, (v) => (o.topAngle = Math.max(1, Math.min(75, v))), { step: 1, unit: '°', digits: 1, min: 1, max: 75 }),
-      sh === 'slope' ? this.select(t('p.topHigh'), o.topHigh || 'start', { start: t('p.hside.' + s1), end: t('p.hside.' + s2) }, (v) => (o.topHigh = v)) : null));
+      sh === 'slope' ? this.select(t('p.topHigh'), o.topHigh || 'auto', { auto: t('p.hside.auto'), start: t('p.hside.' + s1), end: t('p.hside.' + s2) }, (v) => (o.topHigh = v)) : null));
+    if (sh === 'slope') out.push(this.actions(this.btn(t('p.topFlip'), () => {
+      const L = len(w), cur = o.topHigh === 'start' || o.topHigh === 'end' ? o.topHigh : o.offset < L / 2 ? 'end' : 'start';
+      o.topHigh = cur === 'start' ? 'end' : 'start'; this.done(); this.render();
+    })));
     if (sh === 'arch') out.push(this.num(t('p.topRise'), o.topRise ?? o.w / 2, (v) => (o.topRise = Math.max(0.05, v)), { step: 0.05, min: 0.05 }));
     if ((sh === 'slope' || sh === 'gable') && r.on) out.push(this.actions(this.btn(t('p.topRoof', { a: r.pitch }), () => { o.topAngle = r.pitch; this.done(); this.render(); })));
     if (sh !== 'rect') out.push(el('p', { class: 'note' }, t('p.note.top')));

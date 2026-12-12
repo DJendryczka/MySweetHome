@@ -193,6 +193,8 @@ const D = {
   'top.arch': ['Bågformad', 'Łukowy', 'Arched'],
   'p.topAngle': ['Vinkel', 'Kąt', 'Angle'],
   'p.topHigh': ['Högre sida', 'Wyższa strona', 'Higher side'],
+  'p.hside.auto': ['Mot väggens mitt (under nocken)', 'Do środka ściany (pod kalenicę)', 'Towards the middle of the wall (under the ridge)'],
+  'p.topFlip': ['Vänd lutningen ⇄', 'Odwróć skos ⇄', 'Flip the slope ⇄'],
   'p.hside.left': ['Vänster', 'Lewa', 'Left'],
   'p.hside.right': ['Höger', 'Prawa', 'Right'],
   'p.hside.top': ['Övre', 'Górna', 'Top'],
