@@ -278,6 +278,11 @@ export class Props {
         !onFence && (o.type === 'window' || o.type === 'slide') ? el('div', { class: 'grid2' },
           this.num(t('p.panes'), o.panes || (o.type === 'slide' ? 2 : o.w > 1.3 ? 2 : 1), (v) => (o.panes = Math.max(1, Math.min(8, Math.round(v)))), { step: 1, digits: 0, min: 1, max: 8, unit: '' }),
           o.type === 'window' ? this.select(t('p.transom'), o.transom ? 'yes' : 'no', { no: t('p.transomNo'), yes: t('p.transomYes') }, (v) => (o.transom = v === 'yes')) : null) : null,
+        !onFence && o.type === 'window' ? el('div', { class: 'grid2' },
+          this.num(t('p.stack'), o.stack || 1, (v) => (o.stack = Math.max(1, Math.min(4, Math.round(v)))), { step: 1, digits: 0, min: 1, max: 4, unit: '' }),
+          (o.stack || 1) > 1 ? this.num(t('p.stackGap'), o.stackGap ?? 0.3, (v) => (o.stackGap = Math.max(0.05, Math.min(1, v))), { step: 0.05, min: 0.05 }) : null) : null,
+        !onFence && o.type === 'window' && (o.stack || 1) > 1 ? el('p', { class: 'note' }, t('p.note.stack')) : null,
+        !onFence && o.type === 'window' ? this.select(t('p.innerSill'), o.innerSill || 'none', { none: t('isill.none'), '#6b4630': t('isill.wood'), '#a8794e': t('isill.oak'), '#f4f2ee': t('isill.white'), '#8d8f91': t('isill.stone') }, (v) => (o.innerSill = v === 'none' ? null : v)) : null,
         ...this.windowTopFields(o, w),
         ...this.openingGapFields(o, w),
         o.type === 'door' && !onFence ? this.actions(

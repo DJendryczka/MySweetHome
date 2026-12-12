@@ -5,7 +5,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { num } from './i18n.js';
 import { buildItem, mat, GLASS, ZONE_TYPES, WALL_KINDS, CATALOG_BY } from './catalog.js';
-import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop, roofGeom, upperFloorY, itemCorners } from './model.js';
+import { len, dir, wallHeight, polyArea, polyCentroid, zoneOrder, pointInPoly, zoneTop, roofGeom, upperFloorY, itemCorners, houseBounds } from './model.js';
 
 // ---------- fences: pickets / solid boards / welded panels / chain-link, with gates ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -483,6 +483,7 @@ export class View3D {
     });
 
     // walls with openings
+    const houseBoundsCache = houseBounds(p);
     for (const w of p.walls) {
       const L = len(w);
       if (L < 0.01 || skip(w)) continue;
@@ -504,6 +505,15 @@ export class View3D {
         b.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); b.rotation.z = Math.atan2(y1 - y0, x1 - x0); b.castShadow = true; g.add(b);
       };
       const frameOf = (o) => mat(o.frame || p.settings.frameColor || '#ffffff', { roughness: 0.6 });
+      // which side of the wall is indoors (towards the middle of the house); local +z is the wall's left normal
+      const hbx = houseBoundsCache, mid = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
+      const inSide = hbx ? (((hbx.x0 + hbx.x1) / 2 - mid.x) * -u.y + ((hbx.y0 + hbx.y1) / 2 - mid.y) * u.x >= 0 ? 1 : -1) : 1;
+      // inner window board (parapet) on the room side
+      const innerSill = (o, a, b, y) => {
+        if (!o.innerSill) return;
+        const dep = w.t / 2 + 0.04, m = new THREE.Mesh(new THREE.BoxGeometry(b - a + 0.08, 0.03, dep), mat(o.innerSill, { roughness: 0.55 }));
+        m.position.set((a + b) / 2, y - 0.015, inSide * dep / 2); m.castShadow = m.receiveShadow = true; g.add(m);
+      };
       const seg = (s, e, h0, h1, m, t = w.t) => {
         if (e - s < 0.002 || h1 - h0 < 0.002) return;
         const b = new THREE.Mesh(new THREE.BoxGeometry(e - s, h1 - h0, t), m);
@@ -548,6 +558,27 @@ export class View3D {
         for (const o of ops) {
           if (o.a > cur) seg(cur, o.a, 0, H, wallMat);
           const top = Math.min(H, (o.sill + o.h) * k), sill = Math.min(H, o.sill * k);
+          if (o.type === 'window' && (o.stack || 1) > 1) {
+            // several windows one above the other in one opening, wall between them
+            const n = Math.min(4, o.stack), gap = Math.max(0.05, (o.stackGap ?? 0.3) * k), wh = Math.max(0.15, (top - sill - gap * (n - 1)) / n);
+            const fm = frameOf(o), h2 = FW / 2;
+            seg(o.a, o.b, 0, sill, wallMat);
+            seg(o.a, o.b, top, H, wallMat);
+            for (let i = 0; i < n; i++) {
+              const y0 = sill + i * (wh + gap), y1 = y0 + wh;
+              seg(o.a, o.b, y0, y1, GLASS, 0.03);
+              bar(o.a + h2, y0 + h2, o.b - h2, y0 + h2, fm); bar(o.a + h2, y1 - h2, o.b - h2, y1 - h2, fm);
+              bar(o.a + h2, y0 + h2, o.a + h2, y1 - h2, fm); bar(o.b - h2, y0 + h2, o.b - h2, y1 - h2, fm);
+              const np = o.panes || 1;
+              for (let j = 1; j < np; j++) { const x = o.a + ((o.b - o.a) * j) / np; bar(x, y0 + h2, x, y1 - h2, fm); }
+              if (i < n - 1) seg(o.a, o.b, y1, y1 + gap, wallMat);
+              innerSill(o, o.a, o.b, y0);
+            }
+            seg(o.a, o.b, sill - 0.03, sill, mat('#ffffff'), w.t + 0.06);
+            cur = o.b;
+            continue;
+          }
+          if (o.type === 'window') innerSill(o, o.a, o.b, sill);
           if (o.type === 'window' && o.topShape && o.topShape !== 'rect') {
             // window with a sloped, pointed or arched top: wall above and glass follow the top line
             const pts = winTop(o, o.a, o.b, sill, top, k, L);
