@@ -1,8 +1,8 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H, STAIR_TURNS, RAIL_STYLES } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H, STAIR_TURNS, RAIL_STYLES, stairGeom } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
-import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, zoneTop, roofGeom, addGables, upperFloorY } from './model.js';
+import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, makeZone, makeOpening, zoneTop, roofGeom, addGables, upperFloorY } from './model.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -195,6 +195,7 @@ export class Props {
           o.turn && o.turn !== 'none' ? this.num(t('p.winders'), o.winders || 3, (v) => (o.winders = Math.max(2, Math.min(4, Math.round(v)))), { step: 1, digits: 0, min: 2, max: 4, unit: '' }) : null) : null,
         o.type === 'stairs' ? this.actions(this.btn(t('p.stairToFloor', { h: num(upperFloorY(s.p), 2) }), () => { o.h = +upperFloorY(s.p).toFixed(3); this.done(); this.render(); })) : null,
         o.type === 'stairs' ? this.num(t('p.stairHole'), o.hole || o.d, (v) => (o.hole = Math.max(0.3, Math.min(o.d, v))), { step: 0.05, min: 0.3, lazy: true }) : null,
+        ...(o.type === 'stairs' && !o.lvl ? this.stairCutFields(o) : []),
         o.type === 'stairs' ? el('p', { class: 'note' }, t('p.note.stairGeom', { n: CATALOG_BY.stairs && (() => { const n = Math.max(3, Math.round((o.h || 2.5) / 0.18)); return `${n} × ${num((o.h || 2.5) / n * 100, 1)} cm`; })() })) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? t('p.waterW') : ell ? t('p.lenBack') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
@@ -416,6 +417,68 @@ export class Props {
         if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
       })),
       el('p', { class: 'note fixmsg' }));
+  }
+
+  // headroom on the stairs under the upper floor; one click cuts the knee wall and the floor behind it, and closes the sides under the roof
+  stairCutCalc(o) {
+    const p = this.store.p, G = stairGeom(o), r = (o.rot * Math.PI) / 180;
+    const D = { x: -Math.sin(r), y: Math.cos(r) }, T = { x: o.x + (o.d / 2) * Math.sin(r), y: o.y - (o.d / 2) * Math.cos(r) };
+    const slope = G.rise / G.sd, H0 = p.settings.wallHeight, c = o.headroom || 2.0, top = o.h || 2.5;
+    const xReq = (top - H0 + c) / slope; // from the top nosing, horizontally
+    let knee = null, Lk = Infinity;
+    for (const w of p.walls) {
+      if (!w.knee || !w.lvl) continue;
+      const u = dir(w), cr = D.x * u.y - D.y * u.x;
+      if (Math.abs(cr) < 0.3) continue;
+      const dx = w.x1 - T.x, dy = w.y1 - T.y, tt = (dx * u.y - dy * u.x) / cr, ss = (dx * D.y - dy * D.x) / cr;
+      if (tt > 0 && ss >= 0 && ss <= len(w) && tt < Lk) { Lk = tt; knee = { w, ss, cr }; }
+    }
+    // clearance under the roof slope behind the knee wall, along the cut
+    let minRoof = Infinity;
+    const g = p.roof.on ? roofGeom(p) : null;
+    if (g && knee) for (let x = Lk; x <= xReq; x += 0.05) {
+      const px = T.x + D.x * x, py = T.y + D.y * x, sdist = g.a - Math.abs((g.along === 'x' ? py : px) - g.c);
+      const roofY = upperFloorY(p) + p.roof.h0 + sdist * g.tan, stepY = top - x * slope;
+      minRoof = Math.min(minRoof, roofY - stepY);
+    }
+    return { G, D, T, slope, H0, c, top, xReq, knee, Lk, minRoof };
+  }
+  stairCutFields(o) {
+    const C = this.stairCutCalc(o), fmt = (v) => num(v, 2);
+    const out = [el('h3', {}, t('cut.title')),
+      this.num(t('cut.headroom'), o.headroom || 2.0, (v) => (o.headroom = Math.max(1.8, Math.min(2.5, v))), { step: 0.05, min: 1.8, max: 2.5 }),
+      el('p', { class: 'note' }, t('cut.need', { x: fmt(C.xReq) }))];
+    if (!C.knee) return [...out, el('p', { class: 'note' }, t('cut.noKnee'))];
+    const kt = C.knee.w.t, beyond = C.xReq - (C.Lk + kt / 2);
+    if (beyond <= 0.02) return [...out, el('p', { class: 'note' }, t('cut.ok', { k: fmt(C.Lk) }))];
+    out.push(el('p', { class: 'note' }, t('cut.result', { k: fmt(C.Lk - kt / 2), b: fmt(beyond) })));
+    if (C.minRoof < Infinity) out.push(el('p', { class: 'note' }, t(C.minRoof >= C.c ? 'cut.roofOk' : 'cut.roofLow', { m: fmt(C.minRoof) })));
+    out.push(this.actions(this.btn(t('cut.do'), () => { this.stairCut(o, C); this.done(); this.render(); }, 'primary')));
+    out.push(el('p', { class: 'note' }, t('cut.insul')));
+    return out;
+  }
+  stairCut(o, C) {
+    const p = this.store.p, { D, T, xReq, knee, Lk } = C, kw = knee.w, kt = kw.t;
+    // remove a previous cut for these stairs
+    const old = new Set(p.walls.filter((w) => w.cutFor === o.id).map((w) => w.id));
+    p.walls = p.walls.filter((w) => !old.has(w.id));
+    p.openings = p.openings.filter((op) => !old.has(op.wallId) && op.cutFor !== o.id);
+    p.zones = p.zones.filter((z) => z.cutFor !== o.id);
+    const W = o.w, n = { x: -D.y, y: D.x }, r3 = (v) => +v.toFixed(3);
+    const at = (x, side) => [r3(T.x + D.x * x + n.x * side), r3(T.y + D.y * x + n.y * side)];
+    // the floor stays open from the top of the stairs to the knee wall; below the knee wall and behind it a new opening
+    o.hole = r3(Math.min(o.d, Lk - kt / 2));
+    const x0 = Lk - kt / 2, x1 = xReq + 0.05;
+    const z = makeZone('void', [at(x0, -W / 2), at(x0, W / 2), at(x1, W / 2), at(x1, -W / 2)], '');
+    z.lvl = 1; z.cutFor = o.id; p.zones.push(z);
+    // passage through the knee wall, full height
+    p.openings.push({ ...makeOpening(kw.id, 'gap', r3(knee.ss), { w: r3(W + 0.02), h: Math.max(2.5, kw.h || 0), sill: 0 }), cutFor: o.id });
+    // side and end walls behind the knee wall: they are cut by the roof slope, so they take its angle
+    const xs = Lk + kt / 2, wt = 0.1;
+    for (const [a, b] of [[at(xs, -W / 2 - wt / 2), at(x1, -W / 2 - wt / 2)], [at(xs, W / 2 + wt / 2), at(x1, W / 2 + wt / 2)], [at(x1 + wt / 2, -W / 2 - wt), at(x1 + wt / 2, W / 2 + wt)]]) {
+      const w = makeWall(a[0], a[1], b[0], b[1], 'wall', wt);
+      w.lvl = 1; w.cutFor = o.id; p.walls.push(w);
+    }
   }
 
   // shaped window top: sloped (e.g. along the roof), pointed or arched
