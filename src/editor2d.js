@@ -1102,6 +1102,10 @@ export class Editor2D {
       if (it.side === 'right') c.scale(-1, 1);
       c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.lineTo(w / 2, -d / 2 + k); c.lineTo(-w / 2 + k, -d / 2 + k); c.lineTo(-w / 2 + k, d / 2); c.lineTo(-w / 2, d / 2); c.closePath();
     }
+    else if (def.shape === 'diag') {
+      const k = def.leg(it) * this.scale;
+      c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.lineTo(w / 2, -d / 2 + k); c.lineTo(-w / 2 + k, d / 2); c.lineTo(-w / 2, d / 2); c.closePath();
+    }
     else if (def.shape === 'quarter') { c.moveTo(-w / 2, -d / 2); c.lineTo(w / 2, -d / 2); c.ellipse(-w / 2, -d / 2, w, d, 0, 0, Math.PI / 2); c.closePath(); }
     else c.rect(-w / 2, -d / 2, w, d);
     c.globalAlpha *= (it.elev || 0) >= 1.2 ? 0.35 : it.type === 'rug' ? 0.6 : 0.9;

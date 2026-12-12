@@ -675,6 +675,44 @@ export const CATALOG = [
       for (const x of [-1, 1]) B(g, 0.05, h - 0.04, d - 0.06, x * (w / 2 - 0.08), 0, 0, '#3e3a36');
     },
   },
+  {
+    type: 'counter-diagonal', name: 'Szafka narożna skośna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: '#b9bec6', shape: 'diag', props: { top: 'cooktop', leg: 0.6 },
+    leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
+    // sits in a corner (back-left in its own frame); the front is cut at 45° and faces the room
+    build(g, it) {
+      const { w, d, h } = it, k = CATALOG_BY['counter-diagonal'].leg(it), col = it.color || '#b9bec6';
+      const poly = (inset) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + k - inset], [-w / 2 + k - inset, d / 2], [-w / 2, d / 2]];
+      const slab = (pts, y0, th, m) => {
+        const me = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: th, bevelEnabled: false }), m);
+        me.rotation.x = -Math.PI / 2; me.position.y = y0; me.castShadow = me.receiveShadow = true; g.add(me);
+      };
+      slab(poly(0.03), 0.1, h - 0.14, mat(col));                       // carcass
+      slab(poly(0.07), 0, 0.1, mat(shade(col, 0.8)));                  // plinth, set back
+      slab([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, -d / 2 + k + 0.02], [-w / 2 + k + 0.02, d / 2], [-w / 2, d / 2]], h - 0.04, 0.04, mat(it.color2 || '#6b4226', { roughness: 0.5 })); // worktop
+      // diagonal front with three drawers and cup handles
+      const ax = w / 2, az = -d / 2 + k - 0.03, bx = -w / 2 + k - 0.03, bz = d / 2;
+      const fl = Math.hypot(ax - bx, az - bz), ang = Math.atan2(az - bz, ax - bx), cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      const nx = -Math.sin(ang), nz = Math.cos(ang); // outward normal of the front
+      const front = new THREE.Group(); front.position.set(cx + nx * 0.01, 0, cz + nz * 0.01); front.rotation.y = -ang; g.add(front);
+      const hs = [0.2, 0.22, 0.34], gap = 0.008;
+      let y = 0.1;
+      for (let i = hs.length - 1; i >= 0; i--) {
+        const dh = (hs[i] / 0.76) * (h - 0.14) - gap;
+        B(front, fl - 0.01, dh, 0.02, 0, y, 0, mat(col, { roughness: 0.45 }));
+        B(front, fl - 0.09, dh - 0.08, 0.004, 0, y + 0.04, 0.011, mat(shade(col, 0.93)));   // panel line (shaker look)
+        const hd = B(front, 0.11, 0.035, 0.03, 0, y + dh - 0.07, 0.025, mat(it.color3 || '#9a7b45', { metalness: 0.6, roughness: 0.35 }));
+        hd.castShadow = false;
+        y += dh + gap;
+      }
+      if ((it.top || 'cooktop') === 'cooktop') {
+        const s = Math.min(0.58, fl * 0.75), c = new THREE.Mesh(new THREE.BoxGeometry(s, 0.008, s * 0.9), mat('#111111', { roughness: 0.15, metalness: 0.3 }));
+        c.position.set(cx - nx * (s * 0.45 + 0.06), h + 0.004, cz - nz * (s * 0.45 + 0.06)); c.rotation.y = -ang; g.add(c);
+      } else if (it.top === 'sink') {
+        const sk = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.6, fl * 0.7), 0.01, 0.42), mat('#b8bdc1', { metalness: 0.6, roughness: 0.3 }));
+        sk.position.set(cx - nx * 0.33, h + 0.003, cz - nz * 0.33); sk.rotation.y = -ang; g.add(sk);
+      }
+    },
+  },
   // ---- new kitchen / bathroom pieces ----
   {
     type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
