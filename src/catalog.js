@@ -323,6 +323,18 @@ export const CATALOG = [
       if (nw) {
         const P = G.pivot, sx = P[0] > 0 ? 1 : -1;
         B(g, 0.09, y0 + 1.0, 0.09, P[0] - sx * 0.045, 0, P[1] + 0.045, color);
+        if (open) {
+          // stringers carrying the winders: along the outer side and the front, like the straight flight's
+          // the outer stringer carries on down past the turn to the floor (treads housed in it)
+          const slope = (h - y0) / fl, xo = -sx * (w / 2 - sw / 2), yAt = (z) => y0 - sh * 0.35 + (z0 - z) * slope;
+          const zEnd = Math.min(z0 + G.q - sw / 2, z0 + (y0 - sh * 0.35 - sh * 0.5) / slope);
+          if (zEnd > z0 + 0.05) {
+            const za = z0 - 0.03, Lb = Math.hypot(zEnd - za, yAt(za) - yAt(zEnd));
+            const m = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, Lb), mat(color));
+            m.rotation.x = Math.atan2(h - y0, fl); m.position.set(xo, (yAt(za) + yAt(zEnd)) / 2, (za + zEnd) / 2);
+            m.castShadow = m.receiveShadow = true; g.add(m);
+          }
+        }
       }
       // railing: left / right when walking up, along the straight flight
       const sides = { left: [-1], right: [1], both: [-1, 1] }[it.railing] || [];
