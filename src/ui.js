@@ -251,6 +251,7 @@ export class Props {
           this.num(t('p.height'), o.h, (v) => (o.h = Math.max(0.2, v)), { min: 0.2 }),
           o.type === 'window' ? this.num(t('p.sill'), o.sill, (v) => (o.sill = Math.max(0, v)), { min: 0 }) : null,
           this.num(t('p.fromStart'), o.offset - o.w / 2, (v) => (o.offset = Math.max(o.w / 2, Math.min(L - o.w / 2, v + o.w / 2))), { min: 0 })),
+        ...this.windowTopFields(o, w),
         ...this.openingGapFields(o, w),
         o.type === 'door' && !onFence ? this.actions(
           this.btn(t('p.swing'), () => { o.swing ^= 1; this.done(); }),
@@ -408,6 +409,25 @@ export class Props {
         if (n) n.textContent = changed ? t('p.fixDone') : t('p.fixNone');
       })),
       el('p', { class: 'note fixmsg' }));
+  }
+
+  // shaped window top: sloped (e.g. along the roof), pointed or arched
+  windowTopFields(o, w) {
+    if (o.type !== 'window' || (w.kind && w.kind !== 'wall')) return [];
+    const r = this.store.p.roof, sh = o.topShape || 'rect', u = dir(w);
+    const [s1, s2] = Math.abs(u.x) > 0.9 ? (u.x > 0 ? ['left', 'right'] : ['right', 'left'])
+      : Math.abs(u.y) > 0.9 ? (u.y > 0 ? ['top', 'bottom'] : ['bottom', 'top']) : ['side1', 'side2'];
+    const out = [this.select(t('p.topShape'), sh, { rect: t('top.rect'), slope: t('top.slope'), gable: t('top.gable'), arch: t('top.arch') }, (v) => {
+      o.topShape = v;
+      if (o.topAngle == null) o.topAngle = r.on ? r.pitch : 35;
+    })];
+    if (sh === 'slope' || sh === 'gable') out.push(el('div', { class: 'grid2' },
+      this.num(t('p.topAngle'), o.topAngle ?? 35, (v) => (o.topAngle = Math.max(1, Math.min(75, v))), { step: 1, unit: '°', digits: 1, min: 1, max: 75 }),
+      sh === 'slope' ? this.select(t('p.topHigh'), o.topHigh || 'start', { start: t('p.hside.' + s1), end: t('p.hside.' + s2) }, (v) => (o.topHigh = v)) : null));
+    if (sh === 'arch') out.push(this.num(t('p.topRise'), o.topRise ?? o.w / 2, (v) => (o.topRise = Math.max(0.05, v)), { step: 0.05, min: 0.05 }));
+    if ((sh === 'slope' || sh === 'gable') && r.on) out.push(this.actions(this.btn(t('p.topRoof', { a: r.pitch }), () => { o.topAngle = r.pitch; this.done(); this.render(); })));
+    if (sh !== 'rect') out.push(el('p', { class: 'note' }, t('p.note.top')));
+    return out;
   }
 
   // where an opening sits between the walls around it: from its edges or its centre, centring, aligning with the other floor
