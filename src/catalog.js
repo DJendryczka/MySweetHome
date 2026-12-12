@@ -697,9 +697,21 @@ export const CATALOG = [
   },
   {
     type: 'lounger', name: 'Leżak', cat: 'out', w: 0.7, d: 1.9, h: 0.7, color: '#e8e2d6',
-    build(g, { w, d, h, color }) {
-      B(g, w, 0.3, d * 0.7, 0, 0, d * 0.15, color);
-      const back = B(g, w, 0.08, d * 0.35, 0, 0.35, -d * 0.3, color); back.rotation.x = -0.6;
+    build(g, { w, d, color }) {
+      // frame on four legs, a cushion, and a raised backrest hinged at the end of the seat (head end at the back, -z)
+      const fr = '#55595e', ly = 0.26, seat = d * 0.6, lb = d * 0.4, a = 0.7;
+      for (const x of [-1, 1]) B(g, 0.04, 0.05, d * 0.98, x * (w / 2 - 0.02), ly, 0, fr);
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, 0.04, ly, 0.04, x * (w / 2 - 0.02), 0, z * (d / 2 - 0.06), fr);
+      B(g, w - 0.04, 0.07, seat, 0, ly + 0.05, d / 2 - seat / 2, color);
+      const hinge = new THREE.Group();
+      hinge.position.set(0, ly + 0.05, d / 2 - seat);
+      hinge.rotation.x = a;
+      const back = B(hinge, w - 0.04, 0.07, lb, 0, 0, -lb / 2, color);
+      back.castShadow = true;
+      g.add(hinge);
+      // support strut under the backrest
+      const st = B(g, w * 0.7, 0.03, 0.03, 0, ly + 0.05 + Math.sin(a) * lb * 0.55 - 0.04, d / 2 - seat - Math.cos(a) * lb * 0.55, fr);
+      st.castShadow = true;
     },
   },
   {
