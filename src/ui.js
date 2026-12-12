@@ -484,10 +484,10 @@ export class Props {
   }
   // level railing upstairs along the floor opening over the stairs (from the top step to the end of the opening)
   stairRailFields(o) {
-    const side = this.railSide || 'left';
+    const side = this.railSide || 'both';
     return [el('h3', {}, t('srail.title')),
       this.select(t('srail.side'), side, { left: t('rail.left'), right: t('rail.right'), both: t('rail.both') }, (v) => { this.railSide = v; }),
-      this.actions(this.btn(t('srail.do'), () => { this.stairRail(o, this.railSide || 'left'); this.done(); this.render(); }, 'primary')),
+      this.actions(this.btn(t('srail.do'), () => { this.stairRail(o, this.railSide || 'both'); this.done(); this.render(); }, 'primary')),
       el('p', { class: 'note' }, t('srail.note'))];
   }
   stairRail(o, side) {
