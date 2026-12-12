@@ -92,6 +92,57 @@ export function stairGeom(it) {
   return { n, rise, nw, ns, z0, sd, q, winders, pivot };
 }
 
+// outdoor lounge furniture: woven frame (horizontal bands), thick seat and back cushions, a few pillows
+function lounge(g, it, w, d, corner) {
+  const frame = it.color || '#6b5a48', band = shade(frame, 0.8), cush = it.color2 || '#9a9893', h = it.h || 0.75;
+  const sh = 0.3, bt = 0.16, arm = 0.14, ah = 0.6;
+  const woven = (bw, bh, bd, x, y, z, alongX) => {
+    B(g, bw, bh, bd, x, y, z, frame);
+    for (let yy = y + 0.05; yy < y + bh - 0.02; yy += 0.07) B(g, alongX ? bw + 0.004 : bw + 0.004, 0.018, alongX ? bd + 0.004 : bd + 0.004, x, yy, z, band);
+  };
+  const seat = (sw, sd, x, z) => { // cushion with a small gap between pieces
+    const n = Math.max(1, Math.round(sw / 0.75)), pw = sw / n;
+    for (let i = 0; i < n; i++) B(g, pw - 0.02, 0.13, sd - 0.02, x - sw / 2 + pw * (i + 0.5), sh, z, cush);
+  };
+  const pil = [['#f1eee8', 0.12], ['#3d3f44', 0.6], ['#f1eee8', 1.1]];
+  if (!corner) {
+    const single = w < 1.2;
+    woven(w, sh, d, 0, 0, 0, true);                         // base
+    woven(w, h - sh, bt, 0, sh, -d / 2 + bt / 2, true);       // back
+    for (const x of [-1, 1]) woven(arm, ah - sh, d, x * (w / 2 - arm / 2), sh, 0, false); // arms
+    const sw = w - 2 * arm, sd = d - bt;
+    seat(sw, sd, 0, bt / 2);
+    const n = Math.max(1, Math.round(sw / 0.75)), pw = sw / n;
+    for (let i = 0; i < n; i++) {
+      const m = B(g, pw - 0.04, h - sh - 0.08, 0.14, -sw / 2 + pw * (i + 0.5), sh + 0.13, -d / 2 + bt + 0.07, cush); m.rotation.x = -0.12;
+    }
+    if (!single) for (const [c, f] of pil.slice(0, Math.min(3, n + 1))) {
+      const x = -sw / 2 + sw * (f / 1.2);
+      const p = B(g, 0.4, 0.4, 0.12, Math.max(-sw / 2 + 0.25, Math.min(sw / 2 - 0.25, x)), sh + 0.13, -d / 2 + bt + 0.2, c); p.rotation.x = -0.25;
+    }
+    return;
+  }
+  // corner: long part along the back, the other along the left side (mirrored for the right)
+  const k = CATALOG_BY['garden-corner'].leg(it);
+  woven(w, sh, k, 0, 0, -d / 2 + k / 2, true);
+  woven(k, sh, d - k, -w / 2 + k / 2, 0, k / 2, false);
+  woven(w, h - sh, bt, 0, sh, -d / 2 + bt / 2, true);
+  woven(bt, h - sh, d - bt, -w / 2 + bt / 2, sh, bt / 2, false);
+  woven(arm, ah - sh, k, w / 2 - arm / 2, sh, -d / 2 + k / 2, false);
+  woven(k, ah - sh, arm, -w / 2 + k / 2, sh, d / 2 - arm / 2, true);
+  seat(w - bt - arm, k - bt, -w / 2 + bt + (w - bt - arm) / 2, -d / 2 + bt + (k - bt) / 2);
+  const sl = d - k - arm, n2 = Math.max(1, Math.round(sl / 0.75)), pl = sl / n2;
+  for (let i = 0; i < n2; i++) B(g, k - bt - 0.02, 0.13, pl - 0.02, -w / 2 + bt + (k - bt) / 2, sh, -d / 2 + k + pl * (i + 0.5), cush);
+  const lw = w - bt - arm, nb = Math.max(1, Math.round(lw / 0.75)), bw = lw / nb;
+  for (let i = 0; i < nb; i++) { const m = B(g, bw - 0.04, h - sh - 0.08, 0.14, -w / 2 + bt + bw * (i + 0.5), sh + 0.13, -d / 2 + bt + 0.07, cush); m.rotation.x = -0.12; }
+  const ls = d - bt - arm - k + bt, ns = Math.max(1, Math.round((d - k - arm) / 0.75)), sp = (d - k - arm) / ns;
+  for (let i = 0; i < ns; i++) { const m = B(g, 0.14, h - sh - 0.08, sp - 0.04, -w / 2 + bt + 0.07, sh + 0.13, -d / 2 + k + sp * (i + 0.5), cush); m.rotation.z = 0.12; }
+  void ls;
+  for (const [c, x, z] of [['#f1eee8', -w / 2 + 0.45, -d / 2 + bt + 0.2], ['#3d3f44', 0, -d / 2 + bt + 0.2], ['#f1eee8', -w / 2 + bt + 0.2, d / 2 - arm - 0.35]]) {
+    const p = B(g, 0.4, 0.4, 0.12, x, sh + 0.13, z, c); p.rotation.x = -0.25;
+  }
+}
+
 // flames: glowing cones and a warm light
 const FLAME = new THREE.MeshStandardMaterial({ color: 0xffa040, emissive: 0xff5a00, emissiveIntensity: 1.6 });
 const FLAME_CORE = new THREE.MeshStandardMaterial({ color: 0xfff1a0, emissive: 0xffc240, emissiveIntensity: 1.8 });
@@ -598,6 +649,27 @@ export const CATALOG = [
         if (along) { B(g, L, 0.03, 0.08, 0, 0, off, fc); B(g, L, 0.03, 0.08, 0, gh - 0.03, off, fc); }
         else { B(g, 0.08, 0.03, L, off, 0, 0, fc); B(g, 0.08, 0.03, L, off, gh - 0.03, 0, fc); }
       }
+    },
+  },
+  {
+    type: 'garden-sofa', name: 'Sofa ogrodowa', cat: 'out', w: 2.1, d: 0.85, h: 0.75, color: '#6b5a48',
+    build(g, it) { lounge(g, it, it.w, it.d, false); },
+  },
+  {
+    type: 'garden-corner', name: 'Narożnik ogrodowy', cat: 'out', w: 2.6, d: 2.2, h: 0.75, color: '#6b5a48', shape: 'L', props: { side: 'left', leg: 0.85 },
+    leg: (it) => Math.max(0.6, Math.min(it.leg ?? 0.85, it.w - 0.6, it.d - 0.6)),
+    build(g, it) { lounge(g, it, it.w, it.d, true); },
+  },
+  {
+    type: 'garden-armchair', name: 'Fotel ogrodowy', cat: 'out', w: 0.85, d: 0.85, h: 0.75, color: '#6b5a48',
+    build(g, it) { lounge(g, it, it.w, it.d, false); },
+  },
+  {
+    type: 'garden-coffee', name: 'Stolik kawowy ogrodowy', cat: 'out', w: 1.1, d: 0.6, h: 0.38, color: '#a87a4f',
+    build(g, { w, d, h, color }) {
+      B(g, w, 0.04, d, 0, h - 0.04, 0, color);
+      for (let i = 0; i < 5; i++) B(g, w - 0.04, 0.012, d / 5 - 0.02, 0, h - 0.002, -d / 2 + (d / 5) * (i + 0.5), shade(color, 0.92));
+      for (const x of [-1, 1]) B(g, 0.05, h - 0.04, d - 0.06, x * (w / 2 - 0.08), 0, 0, '#3e3a36');
     },
   },
   // ---- new kitchen / bathroom pieces ----

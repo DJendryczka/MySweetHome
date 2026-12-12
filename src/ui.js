@@ -90,7 +90,7 @@ const GROUPS_IN = [
 ];
 const GROUPS_OUT = [
   ['plants', ['tree', 'pine', 'bush']],
-  ['terrace', ['pergola', 'garden-table', 'garden-chair', 'lounger', 'grill', 'lamp', 'pool', 'trampoline']],
+  ['terrace', ['pergola', 'garden-sofa', 'garden-corner', 'garden-armchair', 'garden-coffee', 'garden-table', 'garden-chair', 'lounger', 'grill', 'lamp', 'pool', 'trampoline']],
   ['buildings', ['garage', 'shed', 'greenhouse', 'car']],
 ];
 export function markTool(host, tool, arg) {
