@@ -335,6 +335,7 @@ export class Editor2D {
       const q = this.snap(p);
       const it = makeItem(this.toolArg, q.x, q.y);
       if (s.level) it.lvl = s.level;
+      if (this.snapOn) this.backToWall(it);
       s.p.items.push(it);
       s.sel = { kind: 'item', id: it.id };
       s.commit('2d'); s.emit('select');
@@ -405,7 +406,8 @@ export class Editor2D {
         return;
       }
       if (d.type === 'item') {
-        d.it.x = +g(d.x0 + p.x - d.p0.x).toFixed(3); d.it.y = +g(d.y0 + p.y - d.p0.y).toFixed(3);
+        const rx = d.x0 + p.x - d.p0.x, ry = d.y0 + p.y - d.p0.y, m = e.altKey ? { x: rx, y: ry } : this.magnet(d.it, rx, ry);
+        d.it.x = +(m.sx ? m.x : g(rx)).toFixed(3); d.it.y = +(m.sy ? m.y : g(ry)).toFixed(3);
       } else if (d.type === 'rotate') {
         let a = (Math.atan2(p.x - d.it.x, -(p.y - d.it.y)) * 180) / Math.PI;
         a = e.shiftKey ? Math.round(a) : Math.round(a / 15) * 15;
@@ -561,6 +563,63 @@ export class Editor2D {
     this.dimLines([[g.offset - g.a, seg(g.a, g.offset, -1)], [g.b - g.offset, seg(g.offset, g.b, -1)]].filter(([m]) => big(m)).map(([, l]) => l), '#e8772e');
     this.dimLines([[g.st - g.a, seg(g.a, g.st, 1)], [g.b - g.en, seg(g.en, g.b, 1)]].filter(([m]) => m > 0.02 && big(m)).map(([, l]) => l));
   }
+  // magnetic snapping for furniture: edges stick to wall faces and to other items' edges (and centres line up)
+  magnet(it, x, y) {
+    this.magLines = [];
+    const r = ((Math.round(it.rot) % 360) + 360) % 360;
+    if (!this.snapOn || r % 90 !== 0) return { x, y, sx: false, sy: false };
+    const sw = r % 180 === 0 ? it.w : it.d, sd = r % 180 === 0 ? it.d : it.w, tol = 14 / this.scale;
+    const V = [], Hh = []; // [coordinate, from, to]
+    for (const w of this.lv().walls) {
+      if (len(w) < 0.05) continue;
+      const u = dir(w), h = (w.t || 0.05) / 2;
+      if (Math.abs(u.x) < 0.02) for (const sg of [-1, 1]) V.push([w.x1 + sg * h, Math.min(w.y1, w.y2) - h, Math.max(w.y1, w.y2) + h]);
+      if (Math.abs(u.y) < 0.02) for (const sg of [-1, 1]) Hh.push([w.y1 + sg * h, Math.min(w.x1, w.x2) - h, Math.max(w.x1, w.x2) + h]);
+    }
+    for (const o of this.lv().items) {
+      if (o === it || (o.rot % 90)) continue;
+      const b = itemBounds(o);
+      V.push([b.x0, b.y0, b.y1], [b.x1, b.y0, b.y1], [(b.x0 + b.x1) / 2, b.y0, b.y1, 'c']);
+      Hh.push([b.y0, b.x0, b.x1], [b.y1, b.x0, b.x1], [(b.y0 + b.y1) / 2, b.x0, b.x1, 'c']);
+    }
+    const pick = (lines, pos, half, lo, hi) => {
+      let best = null;
+      for (const [c, a, b, kind] of lines) {
+        if (b < lo - tol * 4 || a > hi + tol * 4) continue; // only lines next to the item
+        for (const e of kind === 'c' ? [pos] : [pos - half, pos + half, pos]) {
+          const dd = c - e;
+          if (Math.abs(dd) < tol && (!best || Math.abs(dd) < Math.abs(best.d))) best = { d: dd, c, a, b };
+        }
+      }
+      return best;
+    };
+    const bx = pick(V, x, sw / 2, y - sd / 2, y + sd / 2), by = pick(Hh, y, sd / 2, x - sw / 2, x + sw / 2);
+    if (bx) { x += bx.d; this.magLines.push([bx.c, Math.min(bx.a, y - sd / 2) - 0.3, bx.c, Math.max(bx.b, y + sd / 2) + 0.3]); }
+    if (by) { y += by.d; this.magLines.push([Math.min(by.a, x - sw / 2) - 0.3, by.c, Math.max(by.b, x + sw / 2) + 0.3, by.c]); }
+    return { x, y, sx: !!bx, sy: !!by };
+  }
+  // a new cabinet, bed, sofa… dropped near a wall turns its back to the wall and stands against it
+  backToWall(it) {
+    const def = CATALOG_BY[it.type] || {};
+    if (def.cat !== 'in' || def.round || /table|rug|stool|chair|island|billiard|stairs|plant|lamp|bath-mat/.test(it.type)) return;
+    let best = null;
+    for (const w of this.lv().walls) {
+      if (len(w) < 0.3 || (w.kind && w.kind !== 'wall')) continue;
+      const u = dir(w), h = w.t / 2;
+      if (Math.abs(u.x) < 0.02 && it.y > Math.min(w.y1, w.y2) && it.y < Math.max(w.y1, w.y2)) {
+        for (const sg of [-1, 1]) { const c = w.x1 + sg * h, dd = it.x - c; if (Math.sign(dd) === sg && Math.abs(dd) < 0.8 && (!best || Math.abs(dd) < best.dist)) best = { dist: Math.abs(dd), rot: sg > 0 ? 270 : 90, c, axis: 'x', sg }; }
+      }
+      if (Math.abs(u.y) < 0.02 && it.x > Math.min(w.x1, w.x2) && it.x < Math.max(w.x1, w.x2)) {
+        for (const sg of [-1, 1]) { const c = w.y1 + sg * h, dd = it.y - c; if (Math.sign(dd) === sg && Math.abs(dd) < 0.8 && (!best || Math.abs(dd) < best.dist)) best = { dist: Math.abs(dd), rot: sg > 0 ? 0 : 180, c, axis: 'y', sg }; }
+      }
+    }
+    if (!best) return;
+    it.rot = best.rot;
+    if (best.axis === 'x') it.x = +(best.c + best.sg * it.d / 2).toFixed(3);
+    else it.y = +(best.c + best.sg * it.d / 2).toFixed(3);
+    const m = this.magnet(it, it.x, it.y);
+    it.x = +m.x.toFixed(3); it.y = +m.y.toFixed(3);
+  }
   // shift a whole wall; walls joined at its ends follow
   moveWallBy(w, dx, dy) {
     const j1 = this.joined(w.x1, w.y1, w), j2 = this.joined(w.x2, w.y2, w);
@@ -670,6 +729,7 @@ export class Editor2D {
     const d = this.drag;
     if (d && d.type === 'pinch') { if (this.pointers.size < 2) this.drag = null; return; }
     this.drag = null;
+    if (this.magLines?.length) { this.magLines = []; this.draw(); }
     if (d && d.type === 'ul') { this.onUlChange(); return; }
     if (d && d.moved) {
       // keep openings inside shortened walls
@@ -796,6 +856,11 @@ export class Editor2D {
     for (const o of s.openings) this.drawOpening(o, isSel('opening', o.id));
     if (sel?.kind === 'wall') { const w = s.walls.find((w) => w.id === sel.id); if (w) this.drawWallGaps(w); }
     if (sel?.kind === 'item') { const it = s.items.find((i) => i.id === sel.id); if (it) this.drawItemGuides(it); }
+    if (this.magLines?.length && this.drag) {
+      c.strokeStyle = '#e8772e'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath();
+      for (const [x1, y1, x2, y2] of this.magLines) { c.moveTo(this.sx(x1), this.sy(y1)); c.lineTo(this.sx(x2), this.sy(y2)); }
+      c.stroke(); c.setLineDash([]);
+    }
     if (this.store.level) {
       // openings of the floor below also show through the upstairs walls (to put windows above windows)
       const all = this.store.p;
