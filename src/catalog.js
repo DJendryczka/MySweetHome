@@ -538,6 +538,68 @@ export const CATALOG = [
       B(g, it.w - 0.1, 0.01, it.d - 0.1, 0, 0.06, 0, GLASS);
     },
   },
+  {
+    type: 'pergola', name: 'Pergola', cat: 'out', w: 4.0, d: 3.5, h: 2.6, color: '#4a4440',
+    props: { ptype: 'louver', open: 60, sides: 'none' },
+    build(g, it) {
+      const { w, d, h } = it, type = it.ptype || 'louver', open = Math.max(0, Math.min(100, it.open ?? 60)) / 100;
+      const wood = type === 'wood', fc = it.color || (wood ? '#8a6a4a' : '#4a4440'), ps = wood ? 0.12 : 0.15, bh = wood ? 0.2 : 0.22;
+      const top = h, y0 = top - bh;
+      // posts and the frame round the top
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, ps, y0, ps, x * (w / 2 - ps / 2), 0, z * (d / 2 - ps / 2), fc);
+      if (!wood) {
+        for (const z of [-1, 1]) B(g, w, bh, ps, 0, y0, z * (d / 2 - ps / 2), fc);
+        for (const x of [-1, 1]) B(g, ps, bh, d - 2 * ps, x * (w / 2 - ps / 2), y0, 0, fc);
+      }
+      const iw = w - 2 * ps, id = d - 2 * ps;
+      if (type === 'louver') {
+        // bioclimatic roof: aluminium louvres across the width, turned open by the set amount
+        const n = Math.max(3, Math.round(id / 0.2)), step = id / n, ang = open * (Math.PI / 180) * 85;
+        for (let i = 0; i < n; i++) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.03, step * 0.98), mat(shade(fc, 1.25)));
+          m.position.set(0, top - bh * 0.35, -id / 2 + step * (i + 0.5)); m.rotation.x = ang; m.castShadow = m.receiveShadow = true; g.add(m);
+        }
+      } else if (type === 'glass') {
+        // sliding glass roof: panels on rails, pushed together towards the back when open
+        const n = Math.max(2, Math.round(id / 1.1)), pl = id / n;
+        for (const x of [-1, 0, 1]) B(g, 0.05, 0.05, id, x * (iw / 2 - 0.025), top - 0.05, 0, fc);
+        for (let i = 0; i < n; i++) {
+          const zc = -id / 2 + pl * (i + 0.5), zs = -id / 2 + pl / 2 + i * 0.06, z = zc + (zs - zc) * open;
+          const yy = top - 0.03 + (n - i) * 0.025;
+          B(g, iw, 0.02, pl + 0.02, 0, yy, z, GLASS_2SIDED);
+          B(g, iw, 0.03, 0.04, 0, yy - 0.005, z - pl / 2, fc);
+        }
+      } else if (type === 'fabric') {
+        // retractable fabric roof, gathered at the back
+        const len = id * (1 - open * 0.85);
+        for (const x of [-1, 1]) B(g, 0.05, 0.05, id, x * (iw / 2 - 0.025), top - 0.06, 0, fc);
+        const folds = Math.max(2, Math.round(len / 0.45));
+        for (let i = 0; i < folds; i++) {
+          const fl = len / folds, m = new THREE.Mesh(new THREE.BoxGeometry(iw - 0.05, 0.015, fl * 1.02), mat(it.color2 || '#ece6da'));
+          m.position.set(0, top - 0.04 - (i % 2) * 0.04, -id / 2 + fl * (i + 0.5)); m.rotation.x = (i % 2 ? -1 : 1) * 0.09; m.castShadow = true; g.add(m);
+        }
+      } else {
+        // wooden pergola: two beams along the width and rafters across, ends sticking out
+        for (const z of [-1, 1]) B(g, w + 0.3, bh, 0.07, 0, y0, z * (d / 2 - ps / 2), fc);
+        const n = Math.max(3, Math.round(w / 0.5));
+        for (let i = 0; i < n; i++) B(g, 0.05, bh * 0.9, d + 0.3, -w / 2 + ps / 2 + (i * (w - ps)) / (n - 1), top, 0, fc);
+      }
+      // glass side walls (frameless sliding panels)
+      const sides = { none: [], back: ['b'], three: ['b', 'l', 'r'], all: ['b', 'l', 'r', 'f'] }[it.sides || 'none'] || [];
+      const gh = y0 - 0.02;
+      for (const sd of sides) {
+        const along = sd === 'b' || sd === 'f', L = along ? iw : id, n = Math.max(2, Math.round(L / 0.9)), pw = L / n;
+        const off = along ? (sd === 'b' ? -1 : 1) * (d / 2 - ps / 2) : (sd === 'l' ? -1 : 1) * (w / 2 - ps / 2);
+        for (let i = 0; i < n; i++) {
+          const c = -L / 2 + pw * (i + 0.5), dz = (i % 2) * 0.03 - 0.015;
+          if (along) B(g, pw - 0.01, gh - 0.06, 0.01, c, 0.03, off + dz, GLASS_2SIDED);
+          else B(g, 0.01, gh - 0.06, pw - 0.01, off + dz, 0.03, c, GLASS_2SIDED);
+        }
+        if (along) { B(g, L, 0.03, 0.08, 0, 0, off, fc); B(g, L, 0.03, 0.08, 0, gh - 0.03, off, fc); }
+        else { B(g, 0.08, 0.03, L, off, 0, 0, fc); B(g, 0.08, 0.03, L, off, gh - 0.03, 0, fc); }
+      }
+    },
+  },
   // ---- new kitchen / bathroom pieces ----
   {
     type: 'counter-corner', name: 'Szafka narożna', cat: 'in', w: 1.0, d: 1.0, h: 0.9, color: CAB, shape: 'L', props: { side: 'left', leg: 0.6 }, leg: (it) => Math.max(0.3, Math.min(it.leg ?? 0.6, it.w - 0.2, it.d - 0.2)),
@@ -747,6 +809,10 @@ export const CATALOG = [
   },
 ];
 // ---- pool enclosures: telescopic polycarbonate segments on rails, or a slatted roller cover ----
+export const PERGOLA_TYPES = { louver: 0, glass: 0, fabric: 0, wood: 0 };
+for (const k of Object.keys(PERGOLA_TYPES)) Object.defineProperty(PERGOLA_TYPES, k, { get: () => t('perg.' + k), enumerable: true, configurable: true });
+export const PERGOLA_SIDES = { none: 0, back: 0, three: 0, all: 0 };
+for (const k of Object.keys(PERGOLA_SIDES)) Object.defineProperty(PERGOLA_SIDES, k, { get: () => t('psides.' + k), enumerable: true, configurable: true });
 export const POOL_COVERS = { none: 0, 'dome-low': 0, 'dome-high': 0, flat: 0, lean: 0, slats: 0 };
 for (const k of Object.keys(POOL_COVERS)) Object.defineProperty(POOL_COVERS, k, { get: () => t('cover.' + k), enumerable: true, configurable: true });
 export const COVER_H = { 'dome-low': 0.95, 'dome-high': 2.3, flat: 0.45, lean: 2.2 };

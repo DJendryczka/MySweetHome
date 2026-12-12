@@ -1,5 +1,5 @@
 // Left library panel + right properties panel.
-import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H, STAIR_TURNS, RAIL_STYLES, stairGeom } from './catalog.js';
+import { CATALOG, CATALOG_BY, ZONE_TYPES, WALL_KINDS, OPENING_TYPES, POOL_SHAPES, ROOF_TYPES, STAIR_STYLES, RAILINGS, FENCE_STYLES, FIRE_STYLES, FIRE_DEFAULTS, BUSH_STYLES, HEDGE_STYLES, POOL_COVERS, COVER_H, STAIR_TURNS, RAIL_STYLES, stairGeom, PERGOLA_TYPES, PERGOLA_SIDES } from './catalog.js';
 import { t, num, allNames } from './i18n.js';
 import { FENCE_COLORS } from './view3d.js';
 import { len, dir, polyArea, newId, houseBounds, polyBounds, isRect, rectPts, itemBounds, gapSide, encloses, makeItem, makeWall, makeZone, makeOpening, zoneTop, roofGeom, addGables, upperFloorY } from './model.js';
@@ -90,7 +90,7 @@ const GROUPS_IN = [
 ];
 const GROUPS_OUT = [
   ['plants', ['tree', 'pine', 'bush']],
-  ['terrace', ['garden-table', 'garden-chair', 'lounger', 'grill', 'lamp', 'pool', 'trampoline']],
+  ['terrace', ['pergola', 'garden-table', 'garden-chair', 'lounger', 'grill', 'lamp', 'pool', 'trampoline']],
   ['buildings', ['garage', 'shed', 'greenhouse', 'car']],
 ];
 export function markTool(host, tool, arg) {
@@ -184,6 +184,9 @@ export class Props {
           o.type = v;
           if (CATALOG_BY[v].shape === 'quarter') { const m = Math.max(o.w, o.d); o.w = o.d = +Math.min(m, 1.6).toFixed(2); }
         }) : null,
+        o.type === 'pergola' ? this.select(t('p.pType'), o.ptype || 'louver', PERGOLA_TYPES, (v) => { o.ptype = v; o.color = v === 'wood' ? '#8a6a4a' : '#4a4440'; }) : null,
+        o.type === 'pergola' && (o.ptype || 'louver') !== 'wood' ? this.num(t('p.pOpen'), o.open ?? 60, (v) => (o.open = Math.max(0, Math.min(100, Math.round(v)))), { step: 5, min: 0, max: 100, unit: '%', digits: 0 }) : null,
+        o.type === 'pergola' ? this.select(t('p.pSides'), o.sides || 'none', PERGOLA_SIDES, (v) => (o.sides = v)) : null,
         o.type === 'bush' ? this.select(t('p.bushStyle'), o.style || 'natural', BUSH_STYLES, (v) => (o.style = v)) : null,
         o.type === 'fireplace' ? this.select(t('p.fireStyle'), o.style || 'modern', FIRE_STYLES, (v) => { o.style = v; Object.assign(o, FIRE_DEFAULTS[v]); }) : null,
         ell ? this.select(t('p.side'), o.side || 'left', { left: t('side.left'), right: t('side.right') }, (v) => (o.side = v)) : null,
