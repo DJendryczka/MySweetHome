@@ -250,3 +250,6 @@ details.sec > summary::-webkit-details-marker { display: none; }
 details.sec > summary::before { content: '▸'; color: #e8772e; transition: transform .15s; display: inline-block; }
 details.sec[open] > summary::before { transform: rotate(90deg); }
 details.sec > summary:focus-visible { outline: 2px solid #e8772e; outline-offset: 2px; border-radius: 4px; }
+
+.avatar { position: relative; }
+.avatar[data-badge]:not([data-badge=""])::after { content: attr(data-badge); position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #d93025; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; border: 2px solid #fff; }

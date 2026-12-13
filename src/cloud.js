@@ -103,6 +103,10 @@ export async function listRequests() {
   const s = await fb.F.getDocs(fb.F.collection(fb.db, 'requests'));
   return s.docs.map((d) => ({ email: d.id, name: d.data().name || '' }));
 }
+// live list of people waiting for approval (admin only)
+export function watchRequests(cb) {
+  return fb.F.onSnapshot(fb.F.collection(fb.db, 'requests'), (s) => cb(s.docs.map((d) => ({ email: d.id, name: d.data().name || '' }))), (e) => console.warn(e));
+}
 export async function listAllowed() {
   const s = await fb.F.getDocs(fb.F.collection(fb.db, 'allowed'));
   return s.docs.map((d) => ({ email: d.id, name: d.data().name || '' }));

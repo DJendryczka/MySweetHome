@@ -50,9 +50,30 @@ export function setupCloud(store, { onLoaded } = {}) {
     $('bUsers').hidden = !(logged && C.isAdmin());
   }
 
+  // admin: red badge on the account button and the Users item while someone waits; a desktop notice for new ones
+  let unReq = null, known = null;
+  function watchReq() {
+    unReq?.(); unReq = null; known = null;
+    const badge = (n) => {
+      $('bAcct').dataset.badge = n ? String(n) : '';
+      $('bUsers').textContent = t('btn.users') + (n ? ` (${n})` : '');
+    };
+    badge(0);
+    if (!st.user || !C.isAdmin()) return;
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+    unReq = C.watchRequests((list) => {
+      badge(list.length);
+      if (known) for (const r of list) if (!known.has(r.email)) {
+        try { if (Notification.permission === 'granted') new Notification('MySweetHome', { body: t('c.newRequest', { e: r.email }) }); } catch { /* ignore */ }
+      }
+      known = new Set(list.map((r) => r.email));
+    });
+  }
+
   async function onUser(u) {
     st.user = u;
     detach();
+    watchReq();
     if (!u) {
       // signed out: nothing of the previous user's work stays in this browser
       if (st.ok) { store.load(emptyProject()); try { localStorage.removeItem(LAST); } catch { /* ignore */ } }
