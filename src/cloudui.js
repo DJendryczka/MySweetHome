@@ -37,6 +37,14 @@ export function setupCloud(store, { onLoaded } = {}) {
   function buttons() {
     const logged = !!st.user;
     $('bLogin').hidden = logged;
+    $('bAcct').hidden = !logged;
+    if (logged) {
+      const u = st.user, name = u.displayName || u.email || '';
+      $('bAcct').textContent = (name.trim()[0] || '?').toUpperCase();
+      $('bAcct').title = u.email || '';
+      $('acctName').textContent = u.displayName || '';
+      $('acctEmail').textContent = u.email || '';
+    }
     $('bProjects').hidden = !logged;
     $('bShare').hidden = !(logged && st.ok && st.pid);
     $('bUsers').hidden = !(logged && C.isAdmin());
@@ -176,6 +184,7 @@ export function setupCloud(store, { onLoaded } = {}) {
   $('pjUpload').onclick = () => create(JSON.parse(store.last));
   $('pjClose').onclick = () => $('dProjects').close();
   $('pjLogout').onclick = () => { $('dProjects').close(); C.signOut(); };
+  $('bLogout').onclick = () => C.signOut();
 
   // ---------- sharing ----------
   async function showShare() {

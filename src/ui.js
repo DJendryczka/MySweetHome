@@ -102,6 +102,9 @@ export function markTool(host, tool, arg) {
 }
 
 // ---------- properties ----------
+// a foldable section of the panel: its first child is the <h3> title
+const secbox = (arr) => (arr && arr.length ? [el('div', { class: 'secbox' }, ...arr.filter(Boolean))] : []);
+
 export class Props {
   constructor(host, store, editor) {
     this.host = host; this.store = store; this.editor = editor;
@@ -172,6 +175,42 @@ export class Props {
   }
 
   render() {
+    this.renderPanel();
+    this.sectionize();
+  }
+  // every <h3> in the panel starts a section the user can fold; rarely used ones start folded, the choice is remembered
+  sectionize() {
+    const h = this.host, ADV = new Set([t('cut.title'), t('srail.title'), t('p.keys'), t('p.gapsTitle')]);
+    let mem = {};
+    try { mem = JSON.parse(localStorage.getItem('msh.sec') || '{}'); } catch { /* ignore */ }
+    const fold = (title, kids, anchor) => {
+      const key = title.textContent, det = el('details', { class: 'sec' }, el('summary', {}, key), ...kids);
+      det.open = key in mem ? mem[key] : !ADV.has(key);
+      det.addEventListener('toggle', () => {
+        try { const m = JSON.parse(localStorage.getItem('msh.sec') || '{}'); m[key] = det.open; localStorage.setItem('msh.sec', JSON.stringify(m)); } catch { /* ignore */ }
+      });
+      anchor.replaceWith(det);
+      return det;
+    };
+    let attic = null;
+    for (const box of [...h.querySelectorAll(':scope > .secbox')]) {
+      const [title, ...rest] = [...box.children];
+      if (title?.tagName !== 'H3') continue;
+      const det = fold(title, rest, box);
+      if (title.textContent === t('attic.title')) attic = det;
+    }
+    // folded sections go below the main fields (size, colour…), just above delete / duplicate
+    if (this.store.sel) {
+      const foot = [...h.children].find((k) => k.querySelector?.('.danger'));
+      for (const det of [...h.querySelectorAll(':scope > details.sec')]) foot ? h.insertBefore(det, foot) : h.append(det);
+    }
+    // the keyboard shortcuts heading at the end of the project panel folds everything after it
+    const keys = [...h.children].find((k) => k.tagName === 'H3' && k.textContent === t('p.keys'));
+    if (keys) { const rest = []; for (let n = keys.nextElementSibling; n; n = n.nextElementSibling) rest.push(n); fold(keys, rest, keys); }
+    // on the upper floor the roof settings are what you need first
+    if (attic && this.store.level && !this.store.sel) { attic.open = true; h.querySelector('h2')?.after(attic); }
+  }
+  renderPanel() {
     const s = this.store, sel = s.sel, o = s.get(sel), h = this.host;
     h.innerHTML = '';
     const put = (...n) => h.append(...n.filter(Boolean));
@@ -214,8 +253,8 @@ export class Props {
           o.turn && o.turn !== 'none' ? this.num(t('p.winders'), o.winders || 3, (v) => (o.winders = Math.max(2, Math.min(4, Math.round(v)))), { step: 1, digits: 0, min: 2, max: 4, unit: '' }) : null) : null,
         o.type === 'stairs' ? this.actions(this.btn(t('p.stairToFloor', { h: num(upperFloorY(s.p), 2) }), () => { o.h = +upperFloorY(s.p).toFixed(3); this.done(); this.render(); })) : null,
         o.type === 'stairs' ? this.num(t('p.stairHole'), o.hole || o.d, (v) => (o.hole = Math.max(0.3, Math.min(o.d, v))), { step: 0.05, min: 0.3, lazy: true }) : null,
-        ...(o.type === 'stairs' && !o.lvl ? this.stairCutFields(o) : []),
-        ...(o.type === 'stairs' && !o.lvl ? this.stairRailFields(o) : []),
+        ...secbox(o.type === 'stairs' && !o.lvl ? this.stairCutFields(o) : []),
+        ...secbox(o.type === 'stairs' && !o.lvl ? this.stairRailFields(o) : []),
         o.type === 'stairs' ? el('p', { class: 'note' }, t('p.note.stairGeom', { n: CATALOG_BY.stairs && (() => { const n = Math.max(3, Math.round((o.h || 2.5) / 0.18)); return `${n} × ${num((o.h || 2.5) / n * 100, 1)} cm`; })() })) : null,
         el('div', { class: 'grid2' },
           this.num(pool ? t('p.waterW') : ell ? t('p.lenBack') : t('p.width'), o.w, (v) => (o.w = Math.max(0.02, v)), { min: 0.02 }),
@@ -229,7 +268,7 @@ export class Props {
           garage && o.roof !== 'flat' ? this.num(t('p.roofH'), o.roofH ?? 1.2, (v) => (o.roofH = Math.max(0.1, v)), { step: 0.1, min: 0.1 }) : null,
           pool && o.shape === 'rounded' ? this.num(t('p.radius'), o.radius ?? 0.5, (v) => (o.radius = Math.max(0, v)), { step: 0.05, min: 0 }) : null,
           this.num(t('p.rot'), o.rot, (v) => (o.rot = ((v % 360) + 360) % 360), { step: 15, unit: '°', digits: 0 })),
-        ...this.itemGapFields(o),
+        ...secbox(this.itemGapFields(o)),
         this.actions(
           this.btn('↺ 90°', () => { o.rot = (o.rot + 270) % 360; this.done(); this.render(); }),
           this.btn('↻ 90°', () => { o.rot = (o.rot + 90) % 360; this.done(); this.render(); })),
@@ -290,7 +329,7 @@ export class Props {
         !onFence && o.type === 'window' && (o.stack || 1) > 1 ? el('p', { class: 'note' }, t('p.note.stack')) : null,
         !onFence && o.type === 'window' ? this.select(t('p.innerSill'), o.innerSill || 'none', { none: t('isill.none'), '#6b4630': t('isill.wood'), '#a8794e': t('isill.oak'), '#f4f2ee': t('isill.white'), '#8d8f91': t('isill.stone') }, (v) => (o.innerSill = v === 'none' ? null : v)) : null,
         ...this.windowTopFields(o, w),
-        ...this.openingGapFields(o, w),
+        ...secbox(this.openingGapFields(o, w)),
         o.type === 'door' && !onFence ? this.actions(
           this.btn(t('p.swing'), () => { o.swing ^= 1; this.done(); }),
           this.btn(t('p.hinge'), () => { o.hinge ^= 1; this.done(); })) : null,
@@ -690,7 +729,7 @@ export class Props {
       this.num(t('p.defWallH'), p.settings.wallHeight, (v) => (p.settings.wallHeight = Math.max(1, v)), { min: 1 }),
       this.frameColor(t('p.frameDef'), p.settings.frameColor || '#ffffff', (v) => (p.settings.frameColor = v), () => (p.settings.frameColor = null)),
       this.houseSize(),
-      ...this.roofSection(),
+      ...secbox(this.roofSection()),
       el('div', { class: 'stat' }, el('span', {}, t('p.roomsArea')), el('b', {}, area(rooms))),
       plot.length ? el('div', { class: 'stat' }, el('span', {}, t('p.plot')), el('b', {}, area(plot))) : null,
       el('div', { class: 'stat' }, el('span', {}, t('p.counts')), el('b', {}, `${p.walls.length} / ${p.openings.length} / ${p.items.length}`)),

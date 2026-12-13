@@ -7,6 +7,7 @@ import { setupCloud } from './cloudui.js';
 import { setupUnderlay } from './underlayui.js';
 import { preloadModels } from './models.js';
 import { MODEL_NAMES } from './catalog.js';
+import { helpHtml } from './help.js';
 import { t, applyStatic, setLang, onLang } from './i18n.js';
 
 applyStatic();
@@ -103,6 +104,31 @@ $('bSave').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
 $('bOpen').onclick = () => $('file').click();
+// ---------- account menu ----------
+{
+  const menu = $('acctMenu'), btn = $('bAcct');
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); };
+  menu.addEventListener('click', (e) => { if (e.target.closest('button')) close(); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#acct')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+// ---------- help ----------
+const openHelp = () => { $('helpBody').innerHTML = helpHtml(); $('dHelp').showModal(); };
+$('bHelp').onclick = openHelp;
+$('bHelp2').onclick = openHelp;
+$('helpClose').onclick = () => $('dHelp').close();
+// first visit: show the guide once the user is past the login screen
+try {
+  if (!localStorage.getItem('msh.helpSeen')) {
+    const iv = setInterval(() => {
+      if (!$('gate').hidden) return;
+      clearInterval(iv);
+      try { localStorage.setItem('msh.helpSeen', '1'); } catch { /* ignore */ }
+      openHelp();
+    }, 1000);
+  }
+} catch { /* ignore */ }
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   e.target.value = '';

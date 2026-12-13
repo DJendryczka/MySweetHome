@@ -221,3 +221,32 @@ dialog h3 { margin: 14px 0 4px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .swatch { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); cursor: pointer; padding: 0; }
 .swatch.on { outline: 2px solid #e8772e; outline-offset: 2px; }
+
+/* ---- header: account menu, help ---- */
+.top .spacer { flex: 1; }
+.top .cloudstat { white-space: nowrap; }
+.acctwrap { position: relative; display: flex; align-items: center; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f07c1e; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+.avatar:focus-visible { outline: 2px solid #1b1f23; outline-offset: 2px; }
+.acctwrap .menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; background: #fff; border: 1px solid #e3ddd3; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.16); padding: 6px; z-index: 50; display: flex; flex-direction: column; }
+.acctwrap .menu[hidden] { display: none; }
+.acctwrap .menu button { text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 8px; font: inherit; cursor: pointer; color: #1b1f23; }
+.acctwrap .menu button:hover, .acctwrap .menu button:focus-visible { background: #f5f1ea; }
+.acctwrap .menu hr { border: 0; border-top: 1px solid #eee7dc; margin: 4px 6px; }
+.menuhead { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #eee7dc; margin-bottom: 4px; }
+.menuhead span { color: #6b6560; font-size: 13px; word-break: break-all; }
+.btn.help { font-weight: 700; }
+.helpdlg { max-width: 640px; width: calc(100vw - 32px); }
+.helpbody { max-height: 62vh; overflow: auto; padding-right: 6px; line-height: 1.5; }
+.helpbody h3 { margin: 16px 0 6px; font-size: 16px; }
+.helpbody h3:first-child { margin-top: 4px; }
+.helpbody ol, .helpbody ul { padding-left: 20px; margin: 0; }
+.helpbody li { margin: 4px 0; }
+
+/* ---- foldable panel sections ---- */
+details.sec { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 6px; }
+details.sec > summary { cursor: pointer; list-style: none; font-weight: 600; font-size: 14px; padding: 6px 0; display: flex; align-items: center; gap: 6px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: '▸'; color: #e8772e; transition: transform .15s; display: inline-block; }
+details.sec[open] > summary::before { transform: rotate(90deg); }
+details.sec > summary:focus-visible { outline: 2px solid #e8772e; outline-offset: 2px; border-radius: 4px; }

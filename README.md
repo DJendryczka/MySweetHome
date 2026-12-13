@@ -2,6 +2,12 @@
 
 Edytor domu i działki w przeglądarce. Rysujesz w 2D, a obok od razu widzisz model 3D. Języki: svenska (domyślny), polski, English (`src/i18n.js`).
 
+## Instrukcja / Användarguide / User guide
+
+Krótka instrukcja jest w aplikacji pod przyciskiem **?** (prawy górny róg) – po polsku, szwedzku i angielsku, w języku wybranym w aplikacji. Otwiera się też sama przy pierwszym wejściu.
+En kort guide finns i appen under **?** (uppe till höger) – på svenska, polska och engelska.
+A short guide is in the app under **?** (top right) – in Swedish, Polish and English.
+
 ## Co potrafi
 
 - **Ściany**: rysowanie klikaniem, dokładna długość z klawiatury (wpisz liczbę + Enter), przyciąganie do siatki i narożników. Ściany można przesuwać, wydłużać i obracać, a połączone ściany przesuwają się razem.

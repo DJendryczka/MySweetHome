@@ -16,27 +16,35 @@
       <span>MySweetHome</span>
     </div>
     <input id="pname" class="pname" data-i18n-aria="p.pname" aria-label="Projektnamn">
-    <div class="grp">
-      <button class="btn" id="bNew" data-i18n="btn.new">Nytt</button>
-      <button class="btn" id="bOpen" data-i18n="btn.open">Öppna</button>
-      <button class="btn primary" id="bSave" data-i18n="btn.save">Spara</button>
-    </div>
+    <span class="cloudstat" id="cloudStat"></span>
     <div class="grp">
       <button class="btn icon" id="bUndo" data-i18n-title="btn.undo" data-i18n-aria="btn.undo" title="Ångra (Ctrl+Z)">↶</button>
       <button class="btn icon" id="bRedo" data-i18n-title="btn.redo" data-i18n-aria="btn.redo" title="Gör om (Ctrl+Y)">↷</button>
     </div>
-    <div class="grp acct" id="acct" hidden>
-      <span class="cloudstat" id="cloudStat"></span>
-      <button class="btn" id="bProjects" hidden data-i18n="btn.projects">Projekt</button>
-      <button class="btn" id="bShare" hidden data-i18n="btn.share">Dela</button>
-      <button class="btn" id="bUsers" hidden data-i18n="btn.users">Användare</button>
-      <button class="btn" id="bLogin" data-i18n="btn.login">Logga in</button>
-    </div>
+    <button class="btn" id="bNew" data-i18n="btn.new">Nytt</button>
+    <span class="spacer"></span>
     <select class="langsel" aria-label="Språk / Język / Language"><option value="sv">SV</option><option value="pl">PL</option><option value="en">EN</option></select>
     <div class="grp seg" role="group" data-i18n-aria="view.group" aria-label="Vy">
       <button data-view="2d">2D</button>
       <button data-view="split">2D + 3D</button>
       <button data-view="3d">3D</button>
+    </div>
+    <button class="btn icon help" id="bHelp" data-i18n-title="btn.help" data-i18n-aria="btn.help" title="Hjälp">?</button>
+    <div class="acctwrap" id="acct" hidden>
+      <button class="btn" id="bLogin" data-i18n="btn.login">Logga in</button>
+      <button class="avatar" id="bAcct" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-aria="btn.account" aria-label="Konto" hidden>?</button>
+      <div class="menu" id="acctMenu" hidden>
+        <div class="menuhead"><b id="acctName"></b><span id="acctEmail"></span></div>
+        <button id="bProjects" hidden data-i18n="btn.projects">Projekt</button>
+        <button id="bShare" hidden data-i18n="btn.share">Dela</button>
+        <button id="bUsers" hidden data-i18n="btn.users">Användare</button>
+        <hr>
+        <button id="bOpen" data-i18n="btn.openFile">Öppna fil…</button>
+        <button id="bSave" data-i18n="btn.saveFile">Ladda ner fil (.json)</button>
+        <hr>
+        <button id="bHelp2" data-i18n="btn.help">Hjälp</button>
+        <button id="bLogout" data-i18n="btn.logout">Logga ut</button>
+      </div>
     </div>
     <div class="grp mobile-only">
       <button class="btn" id="bLib" data-i18n="btn.tools">Verktyg</button>
@@ -135,6 +143,12 @@
     </form>
     <p class="note err" id="usErr"></p>
     <div class="actions dlgfoot"><button class="btn" id="usClose" type="button" data-i18n="btn.close">Stäng</button></div>
+  </dialog>
+
+  <dialog id="dHelp" class="helpdlg">
+    <h2 data-i18n="help.title">Så kommer du igång</h2>
+    <div id="helpBody" class="helpbody"></div>
+    <div class="actions dlgfoot"><button class="btn primary" id="helpClose" type="button" data-i18n="btn.close">Stäng</button></div>
   </dialog>
 
   <section class="gate" id="gate">

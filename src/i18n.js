@@ -7,6 +7,11 @@ const LOCALE = { sv: 'sv-SE', pl: 'pl-PL', en: 'en-GB' };
 const D = {
   // ---------- header / general ----------
   'app.title': ['MySweetHome – planera hus och tomt', 'MySweetHome – projektant domu i działki', 'MySweetHome – house and garden planner'],
+  'btn.help': ['Hjälp', 'Pomoc', 'Help'],
+  'btn.account': ['Konto', 'Konto', 'Account'],
+  'btn.openFile': ['Öppna fil (.json)…', 'Otwórz plik (.json)…', 'Open file (.json)…'],
+  'btn.saveFile': ['Ladda ner som fil (.json)', 'Pobierz jako plik (.json)', 'Download as file (.json)'],
+  'help.title': ['Så kommer du igång', 'Jak zacząć – krótka instrukcja', 'Getting started'],
   'btn.new': ['Nytt', 'Nowy', 'New'],
   'btn.open': ['Öppna', 'Otwórz', 'Open'],
   'btn.save': ['Spara', 'Zapisz', 'Save'],
